@@ -19,6 +19,17 @@ hl.window_rule({
     no_initial_focus = true,
 })
 
+-- --- Captures épinglées (shot_pin.py) ---
+hl.window_rule({
+    name = "shot-pin",
+    match = {
+        class = "^(catalyst\\.shotpin)$",
+    },
+    float = true,
+    pin = true,
+    no_shadow = true,
+})
+
 -- --- Ignore maximize requests from all apps ---
 hl.window_rule({
     name = "suppress-maximize-events",

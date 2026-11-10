@@ -788,12 +788,7 @@ def omarchy_menu_run(item_id: str):
         spawn("systemctl", "suspend")
         return {"ok": True}
     if item_id == "trigger.capture.screenshot":
-        home = str(HOME)
-        spawn(
-            "bash",
-            "-c",
-            f'D=~/Images/Screenshots/$(date +%Y-%m-%d) && mkdir -p "$D" && F="$D/Screenshot_$(date +%H%M%S).png" && grim -g "$(slurp)" "$F" && wl-copy < "$F" && notify-send Screenshot "Saved: $F" -i "$F"',
-        )
+        spawn(str(HOME / ".config/niri/scripts/quick_shot.sh"), "region")
         return {"ok": True}
     if item_id == "trigger.capture.color":
         if which("hyprpicker"):
