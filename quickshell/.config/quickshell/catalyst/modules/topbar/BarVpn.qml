@@ -9,8 +9,13 @@ BarItem {
     property var barWin: null
     // un VPN quelconque actif (perso ou géré : NetBird, ProtonVPN…)
     readonly property var activeV: Vpn.items.find(v => v.active) || null
+    // ProtonVPN : le serveur (FR#146) plutôt que le nom du fournisseur
+    readonly property bool isProton: activeV !== null && activeV === Proton.conn && Proton.activeName !== ""
+    readonly property string shown: !activeV ? "vpn" : isProton ? Proton.activeName : activeV.label
     want: BarCfg.on("vpn")
-    tooltip: activeV ? "VPN — connecté : " + activeV.label : "VPN — hub de connexions"
+    tooltip: !activeV ? "VPN — hub de connexions"
+        : isProton ? "ProtonVPN — " + Proton.activeName + (Proton.activeCity ? " · " + Proton.activeCity : "")
+        : "VPN — connecté : " + activeV.label
     padX: 8
     spacing: 6
     active: PanelService.active === "control" && PanelService.controlPage === "vpn"
@@ -33,7 +38,7 @@ BarItem {
     }
     Text {
         anchors.verticalCenter: parent.verticalCenter
-        text: root.activeV ? root.activeV.label : "vpn"
+        text: root.shown
         elide: Text.ElideRight
         width: Math.min(implicitWidth, 130)
         font.family: Theme.monoFont

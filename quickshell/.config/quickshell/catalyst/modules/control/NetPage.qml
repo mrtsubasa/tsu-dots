@@ -250,7 +250,7 @@ ColumnLayout {
         icon: "settings"
         text: "Connexions avancées"
         onClicked: {
-            Quickshell.execDetached(["sh", "-c", "command -v nm-connection-editor >/dev/null && exec nm-connection-editor || exec alacritty -e nmtui"]);
+            Launch.app(["sh", "-c", "command -v nm-connection-editor >/dev/null && exec nm-connection-editor || exec alacritty -e nmtui"]);
             PanelService.hide();
         }
     }

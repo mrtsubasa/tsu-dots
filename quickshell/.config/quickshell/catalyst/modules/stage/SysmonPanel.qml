@@ -229,7 +229,7 @@ Item {
             actionText: "btop"
             actionIcon: "open_in_new"
             onAction: {
-                Quickshell.execDetached(["alacritty", "-e", "btop"]);
+                Launch.app(["alacritty", "-e", "btop"]);
                 PanelService.hide();
             }
         }

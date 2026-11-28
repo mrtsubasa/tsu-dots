@@ -34,10 +34,10 @@ Singleton {
     property bool protonInstalled: false
     readonly property var protonVpn: items.find(v => v.proton) || null
     function openProton() {
-        Quickshell.execDetached(["protonvpn-app"]);
+        Launch.app(["protonvpn-app"]);
     }
     function installProton() {
-        Quickshell.execDetached(["alacritty", "--title", "Installer ProtonVPN", "-e", "bash", "-c",
+        Launch.app(["alacritty", "--title", "Installer ProtonVPN", "-e", "bash", "-c",
             "printf '\\033[1;35m== Installation de ProtonVPN (app officielle) ==\\033[0m\\n'; paru -S --needed proton-vpn-gtk-app; echo; read -n1 -rs -p 'Touche pour fermer…'"]);
     }
     Process {
@@ -133,7 +133,7 @@ Singleton {
     }
     function upInteractive(uuid) {
         needSecrets = "";
-        Quickshell.execDetached(["alacritty", "--title", "Connexion VPN", "-e", "bash", "-c", "nmcli --ask connection up uuid \"$1\"; echo; read -n1 -rsp 'Touche pour fermer…'", "_", uuid]);
+        Launch.app(["alacritty", "--title", "Connexion VPN", "-e", "bash", "-c", "nmcli --ask connection up uuid \"$1\"; echo; read -n1 -rsp 'Touche pour fermer…'", "_", uuid]);
         later.restart();
     }
     Process {

@@ -89,23 +89,42 @@ Singleton {
         return nm.startsWith("alsa_output.") || nm.startsWith("bluez_output.")
             || nm.startsWith("alsa_input.") || nm.startsWith("bluez_input.");
     }
+    // Nœuds de VoxMix qu'on peut choisir : ses entrées virtuelles (« VoxMix Desktop »,
+    // « VoxMix Musique »… → effets de la sono) et son micro virtuel. Jamais ses bus
+    // internes (voxmix_a1…), qui reboucleraient le son sur lui-même.
+    function isVoxMix(n) {
+        const nm = (n && n.name) ? String(n.name) : "";
+        return n.isSink ? nm.startsWith("voxmix_in") : nm === "voxmix_mic";
+    }
+    function isVoxMixNode(n) {
+        return !!n && String(n.name || "").startsWith("voxmix_");
+    }
+    // Matériel d'abord, VoxMix ensuite : Mic.qml prend le premier micro comme micro brut.
     readonly property var outputs: {
-        const out = [];
+        const out = [], vox = [];
         for (let i = 0; i < nodes.length; i++) {
             const n = nodes[i];
-            if (n && n.isSink && !n.isStream && isReal(n))
+            if (!n || !n.isSink || n.isStream)
+                continue;
+            if (isReal(n))
                 out.push(n);
+            else if (isVoxMix(n))
+                vox.push(n);
         }
-        return out;
+        return out.concat(vox);
     }
     readonly property var inputs: {
-        const out = [];
+        const out = [], vox = [];
         for (let i = 0; i < nodes.length; i++) {
             const n = nodes[i];
-            if (n && !n.isSink && !n.isStream && isReal(n))
+            if (!n || n.isSink || n.isStream)
+                continue;
+            if (isReal(n))
                 out.push(n);
+            else if (isVoxMix(n))
+                vox.push(n);
         }
-        return out;
+        return out.concat(vox);
     }
     readonly property string inputName: sourceReady ? ((source && source.name === "easyeffects_source" ? "EasyEffects · " : "") + (mic.description || mic.name || "micro")) : "micro"
     readonly property string activeInput: source ? (source.id || "") : ""

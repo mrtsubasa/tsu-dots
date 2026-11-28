@@ -44,3 +44,10 @@ niri/.config/niri/scripts/screenshot_lock.png
 alacritty/.config/alacritty/catalyst.toml
 kitty/.config/kitty/catalyst.conf
 ghostty/.config/ghostty/catalyst.conf
+
+# Sauvegardes ponctuelles
+*.bak-*
+*.bak
+
+# Assets source (raw) Silver Wolf : non utilisés au runtime (seul sprite/ l'est)
+quickshell/.config/quickshell/catalyst/assets/silverwolf/raw/

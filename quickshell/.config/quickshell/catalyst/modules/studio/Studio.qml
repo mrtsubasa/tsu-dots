@@ -27,6 +27,7 @@ FocusScope {
         { id: "panels", label: "Interface", icon: "tune", desc: "Marque, launcher, densité, animations, OSD" },
         { id: "apps", label: "Applications", icon: "apps", desc: "Discord, SekaiPop, terminaux : un onglet par appli" },
         { id: "terminal", label: "Terminal", icon: "terminal", desc: "Accueil, bannière, Pokémon, police, opacité" },
+        { id: "shots", label: "Captures", icon: "screenshot_region", desc: "Fichier, tâches après capture, effets, envoi" },
         { id: "profiles", label: "Profils", icon: "bookmarks", desc: "Sauvegarder et restaurer" }
     ]
 
@@ -73,7 +74,7 @@ FocusScope {
     readonly property var groups: [
         { label: "Apparence", ids: ["themes", "wall", "fonts"] },
         { label: "Espace de travail", ids: ["bar", "dock", "desk"] },
-        { label: "Système", ids: ["profile", "panels", "apps", "terminal", "profiles"] }
+        { label: "Système", ids: ["profile", "panels", "apps", "terminal", "shots", "profiles"] }
     ]
     readonly property string themeLabel: Themes.active.length ? (Themes.byId(Themes.active) ? Themes.byId(Themes.active).label : Themes.active) : (Theme.mode === "auto" ? "Material You" : "Palette " + Palettes.current)
 
@@ -89,7 +90,7 @@ FocusScope {
             Rectangle {
                 anchors.fill: parent
                 radius: Tokens.rXl
-                color: Qt.alpha(Theme.s0, 0.42)
+                color: Theme.s1
                 // coins droits côté contenu
                 Rectangle {
                     anchors.right: parent.right
@@ -120,7 +121,7 @@ FocusScope {
                 // marque
                 RowLayout {
                     Layout.fillWidth: true
-                    Layout.bottomMargin: 18
+                    Layout.bottomMargin: 14
                     spacing: 11
                     Rectangle {
                         Layout.preferredWidth: 36
@@ -146,7 +147,7 @@ FocusScope {
                         required property var modelData
                         required property int index
                         Layout.fillWidth: true
-                        Layout.topMargin: index > 0 ? 12 : 0
+                        Layout.topMargin: index > 0 ? 10 : 0
                         spacing: 2
 
                         Txt {
@@ -164,7 +165,7 @@ FocusScope {
                                 Layout.fillWidth: true
                                 icon: pg.icon
                                 label: pg.label
-                                shortcut: "^" + (root.pages.indexOf(pg) + 1)
+                                shortcut: root.pages.indexOf(pg) < 9 ? "^" + (root.pages.indexOf(pg) + 1) : ""
                                 on: root.page === modelData
                                 onClicked: root.page = modelData
                             }
@@ -257,7 +258,26 @@ FocusScope {
                 anchors.leftMargin: 26
                 anchors.rightMargin: 18
                 anchors.topMargin: 20
-                spacing: 12
+                spacing: 14
+
+                // médaillon de la page
+                Rectangle {
+                    Layout.alignment: Qt.AlignVCenter
+                    Layout.preferredWidth: 52
+                    Layout.maximumWidth: 52
+                    Layout.preferredHeight: 52
+                    radius: Tokens.rLg
+                    color: Qt.alpha(Theme.accent, 0.12)
+                    border.width: 1
+                    border.color: Qt.alpha(Theme.accent, 0.3)
+                    Icon {
+                        anchors.centerIn: parent
+                        name: root.current.icon
+                        size: 26
+                        fill: 1
+                        color: Theme.accent
+                    }
+                }
 
                 ColumnLayout {
                     Layout.fillWidth: true
@@ -275,8 +295,10 @@ FocusScope {
                         text: root.current.label
                     }
                     Txt {
+                        Layout.fillWidth: true
                         role: "caption"
                         text: root.current.desc
+                        elide: Text.ElideRight
                     }
                 }
                 Rectangle {
@@ -351,6 +373,7 @@ FocusScope {
                         case "profile": return "ProfilePage.qml";
                         case "panels": return "PanelsPage.qml";
                         case "terminal": return "TerminalPage.qml";
+                        case "shots": return "ShotPage.qml";
                         case "profiles": return "ProfilesPage.qml";
                         case "apps": return "AppsPage.qml";
                         }

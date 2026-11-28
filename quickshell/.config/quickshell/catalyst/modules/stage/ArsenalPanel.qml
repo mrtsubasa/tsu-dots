@@ -20,6 +20,26 @@ FocusScope {
 
     property string view: "all"   // all | fav | recent | remote
 
+    // sources distantes disponibles (barre de la vue « remote »)
+    readonly property var sources: [
+        { id: "repos",   label: "Dépôts & AUR", icon: "package_2" },
+        { id: "github",  label: "GitHub",       icon: "code" },
+        { id: "curated", label: "Sélection",    icon: "star" },
+        { id: "crates",  label: "crates.io",    icon: "deployed_code" },
+        { id: "pypi",    label: "PyPI",         icon: "data_object" },
+        { id: "flatpak", label: "Flatpak",      icon: "deployed_code_account" },
+        { id: "docker",  label: "Docker",       icon: "lan" }
+    ]
+    readonly property var sourceHelp: ({
+        "repos":   "Dépôts pacman (BlackArch, extra…) + AUR, via paru. « Installer » ouvre un terminal : rien sans ta confirmation.",
+        "github":  "Dépôts GitHub triés par étoiles (non archivés, non-fork, ≥20★). « Cloner » télécharge et construit en terminal.",
+        "curated": "Sélection curée d'outils modernes (OSINT, recon, web, AD…). Parcourable sans requête. Install via pipx/go/cargo/git.",
+        "crates":  "Paquets Rust (crates.io), triés par pertinence. Install via « cargo install » (cargo requis).",
+        "pypi":    "PyPI : recherche par nom EXACT (pas d'API publique de recherche). Install via « pipx install ».",
+        "flatpak": "Applis GUI Flathub, sandboxées. Install via « flatpak install ».",
+        "docker":  "Images Docker Hub, triées par étoiles. « docker pull » récupère l'image (à lancer en conteneur ensuite)."
+    })
+
     Component.onCompleted: {
         Arsenal.refresh();
         field.focusInput();
@@ -54,7 +74,9 @@ FocusScope {
             for (let i = 0; i < Arsenal.tools.length; i++) have[Arsenal.tools[i].n] = true;
             const seen = {};
             return Arsenal.remote.filter(x => !have[x.n] && !seen[x.n] && (seen[x.n] = true))
-                .map(x => ({ n: x.n, d: x.desc, c: [], gui: false, r: x.repo, avail: true, ver: x.ver }));
+                .map(x => ({ n: x.n, d: x.desc, c: [], gui: false, r: x.repo, avail: true, ver: x.ver,
+                             url: x.url, stars: x.stars, lang: x.lang, full: x.full,
+                             repo: x.repo, install: x.install, domain: x.domain }));
         }
         if (view === "fav")
             return Arsenal.tools.filter(t => Arsenal.favorites.indexOf(t.n) >= 0);
@@ -65,9 +87,51 @@ FocusScope {
         }
         return Arsenal.results;
     }
-    readonly property string heading: view === "fav" ? "Favoris" : view === "recent" ? "Récents"
+    readonly property string heading: view === "fav" ? "Loadout" : view === "recent" ? "Dernières ops"
         : view === "remote" ? "Dépôts & AUR"
         : (Arsenal.category.length ? (root.catLabel[Arsenal.category] || Arsenal.category) : "Tous les outils")
+
+    // accueil : grille de catégories (quand aucune recherche ni catégorie)
+    readonly property bool landing: view === "all" && !Arsenal.category.length
+        && Arsenal.query.trim().length === 0 && Arsenal.ready
+
+    // ---------- fond HUD : grille discrète + halo d'accent ----------
+    Item {
+        anchors.fill: parent
+        z: -1
+        // halo d'accent en haut
+        Rectangle {
+            anchors.fill: parent
+            radius: Tokens.rXl
+            opacity: 0.5
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.alpha(Theme.accent, 0.10) }
+                GradientStop { position: 0.35; color: "transparent" }
+            }
+        }
+        // grille fine
+        Canvas {
+            id: grid
+            anchors.fill: parent
+            opacity: 0.5
+            onPaint: {
+                const ctx = getContext("2d");
+                ctx.reset();
+                ctx.strokeStyle = Qt.alpha(Theme.text, 0.035);
+                ctx.lineWidth = 1;
+                const step = 30;
+                for (let x = 0; x < width; x += step) {
+                    ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, height); ctx.stroke();
+                }
+                for (let y = 0; y < height; y += step) {
+                    ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(width, y + 0.5); ctx.stroke();
+                }
+            }
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            Connections { target: Theme; function onAccentChanged() { grid.requestPaint(); } }
+        }
+    }
 
     RowLayout {
         anchors.fill: parent
@@ -147,12 +211,12 @@ FocusScope {
                             onPicked: root.setView("all", "")
                         }
                         ArsenalNavItem {
-                            icon: "star"; label: "Favoris"; count: String(Arsenal.favorites.length)
+                            icon: "star"; label: "Loadout"; count: String(Arsenal.favorites.length)
                             on: root.view === "fav"
                             onPicked: root.setView("fav", "")
                         }
                         ArsenalNavItem {
-                            icon: "history"; label: "Récents"; count: String(Arsenal.recents.length)
+                            icon: "history"; label: "Dernières ops"; count: String(Arsenal.recents.length)
                             on: root.view === "recent"
                             onPicked: root.setView("recent", "")
                         }
@@ -223,30 +287,164 @@ FocusScope {
                 IconButton { icon: "close"; size: 30; iconSize: 17; tooltip: "Fermer"; onClicked: PanelService.hide() }
             }
 
-            // bandeau explicatif de la portée dépôts
+            // ligne de statut HUD
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: -4
+                spacing: 8
+                Rectangle { Layout.preferredWidth: 5; Layout.preferredHeight: 5; radius: 2.5
+                            color: root.view === "remote" ? Theme.accent2 : Theme.accent }
+                Txt {
+                    role: "mono"; font.pixelSize: 10; color: Theme.textFaint
+                    text: {
+                        const scope = root.view === "remote" ? "REMOTE" : "LOCAL";
+                        let s = "// " + scope;
+                        if (root.view === "remote") {
+                            const src = root.sources.find(x => x.id === Arsenal.remoteSource);
+                            s += " · SOURCE " + (src ? src.label.toUpperCase() : Arsenal.remoteSource.toUpperCase());
+                        } else {
+                            s += " · " + Arsenal.total + " OUTILS";
+                            if (Arsenal.category.length) s += " · " + (root.catLabel[Arsenal.category] || Arsenal.category).toUpperCase();
+                        }
+                        return s;
+                    }
+                }
+                Item { Layout.fillWidth: true }
+                Txt {
+                    visible: Arsenal.query.length > 0
+                    role: "mono"; font.pixelSize: 10; color: Theme.textFaint
+                    text: root.shown.length + " RÉSULTAT" + (root.shown.length > 1 ? "S" : "")
+                }
+            }
+
+            // barre de sources distantes (chips enroulables) + explication
             Rectangle {
                 Layout.fillWidth: true
                 visible: root.view === "remote"
-                implicitHeight: remoteRow.implicitHeight + 16
+                implicitHeight: srcCol.implicitHeight + 20
                 radius: Tokens.rMd
                 color: Qt.alpha(Theme.accent2, 0.08)
                 border.width: 1
                 border.color: Qt.alpha(Theme.accent2, 0.18)
-                RowLayout {
-                    id: remoteRow
+                ColumnLayout {
+                    id: srcCol
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    anchors.margins: 12
-                    spacing: 10
-                    Icon { name: "info"; size: 16; color: Theme.accent2 }
-                    Txt {
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    spacing: 8
+
+                    Flow {
                         Layout.fillWidth: true
-                        role: "caption"
-                        wrapMode: Text.WordWrap
-                        color: Theme.textSub
-                        text: "Outils que tu n'as pas encore, cherchés dans les dépôts pacman (BlackArch, extra…) et l'AUR. "
-                              + "« Installer » ouvre un terminal avec paru : rien ne s'installe sans ta confirmation."
+                        spacing: 6
+                        Repeater {
+                            model: root.sources
+                            Rectangle {
+                                required property var modelData
+                                readonly property bool on: Arsenal.remoteSource === modelData.id
+                                implicitWidth: srcRow.implicitWidth + 20
+                                implicitHeight: 28
+                                radius: 8
+                                color: on ? Qt.alpha(Theme.accent2, 0.22) : Qt.alpha(Theme.text, 0.05)
+                                border.width: 1
+                                border.color: on ? Theme.accent2 : Qt.alpha(Theme.text, 0.1)
+                                RowLayout {
+                                    id: srcRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+                                    Icon { name: parent.parent.modelData.icon; size: 15
+                                           color: parent.parent.on ? Theme.accent2 : Theme.textSub }
+                                    Txt { role: "caption"; text: parent.parent.modelData.label
+                                          color: parent.parent.on ? Theme.text : Theme.textSub
+                                          font.weight: parent.parent.on ? Font.DemiBold : Font.Normal }
+                                }
+                                HoverHandler { cursorShape: Qt.PointingHandCursor }
+                                TapHandler { onTapped: Arsenal.remoteSource = parent.modelData.id }
+                            }
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Icon { name: "info"; size: 15; color: Theme.accent2 }
+                        Txt {
+                            Layout.fillWidth: true
+                            role: "caption"
+                            wrapMode: Text.WordWrap
+                            color: Theme.textSub
+                            text: root.sourceHelp[Arsenal.remoteSource] || ""
+                        }
+                    }
+                }
+            }
+
+            // accueil : grille de catégories (tuiles)
+            Flickable {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                visible: root.landing
+                clip: true
+                contentHeight: tilesCol.implicitHeight
+                boundsBehavior: Flickable.StopAtBounds
+
+                ColumnLayout {
+                    id: tilesCol
+                    width: parent.width
+                    spacing: 10
+
+                    Txt { role: "overline"; color: Theme.textFaint; text: "// rayons de l'arsenal" }
+
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        Repeater {
+                            model: Arsenal.categories
+                            Rectangle {
+                                id: tile
+                                required property var modelData
+                                readonly property color tone: root.toneOf(modelData.label)
+                                width: 182
+                                implicitHeight: 76
+                                radius: Tokens.rMd
+                                color: tileHover.hovered ? Qt.alpha(tone, 0.1) : Qt.alpha(Theme.s2, 0.55)
+                                border.width: 1
+                                border.color: tileHover.hovered ? Qt.alpha(tone, 0.5) : Theme.border
+                                Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+                                Behavior on border.color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+                                HoverHandler { id: tileHover }
+                                TapHandler { onTapped: root.setView("all", tile.modelData.id) }
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 12
+                                    spacing: 11
+                                    Rectangle {
+                                        Layout.preferredWidth: 40; Layout.preferredHeight: 40
+                                        radius: Tokens.rSm
+                                        color: Qt.alpha(tile.tone, 0.14)
+                                        border.width: 1
+                                        border.color: Qt.alpha(tile.tone, tileHover.hovered ? 0.5 : 0.2)
+                                        Icon { anchors.centerIn: parent; name: tile.modelData.icon; size: 20; color: tile.tone }
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 0
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: tile.modelData.label
+                                            color: Theme.text
+                                            font.family: Theme.displayFont
+                                            font.pixelSize: 14
+                                            font.weight: Font.DemiBold
+                                            elide: Text.ElideRight
+                                        }
+                                        Txt { role: "mono"; font.pixelSize: 11; color: tile.tone
+                                              text: tile.modelData.count + " outils" }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -255,8 +453,9 @@ FocusScope {
                 id: list
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                visible: !root.landing
                 clip: true
-                spacing: 2
+                spacing: 6
                 model: root.shown
                 boundsBehavior: Flickable.StopAtBounds
                 cacheBuffer: 400
@@ -277,16 +476,36 @@ FocusScope {
                         spacing: 0
 
                         Rectangle {
+                            id: card
                             Layout.fillWidth: true
-                            implicitHeight: 52
+                            implicitHeight: 54
                             radius: Tokens.rMd
-                            color: toolRow.expanded ? Qt.alpha(Theme.text, 0.05) : (rowHover.hovered ? Qt.alpha(Theme.text, 0.035) : "transparent")
+                            readonly property bool hot: rowHover.hovered || toolRow.expanded
+                            color: toolRow.expanded ? Qt.alpha(toolRow.tone, 0.08)
+                                 : rowHover.hovered ? Qt.alpha(Theme.text, 0.05)
+                                 : Qt.alpha(Theme.s2, 0.5)
+                            border.width: 1
+                            border.color: hot ? Qt.alpha(toolRow.tone, 0.45) : Theme.border
                             Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+                            Behavior on border.color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
                             HoverHandler { id: rowHover }
+
+                            // liseré de teinte à gauche (s'allonge au survol)
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.leftMargin: 1
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 3
+                                height: card.hot ? parent.height - 14 : parent.height - 30
+                                radius: 2
+                                color: toolRow.tone
+                                opacity: card.hot ? 1 : 0.55
+                                Behavior on height { NumberAnimation { duration: Motion.dur(Motion.fast); easing.type: Easing.OutCubic } }
+                            }
 
                             RowLayout {
                                 anchors.fill: parent
-                                anchors.leftMargin: 10
+                                anchors.leftMargin: 14
                                 anchors.rightMargin: 8
                                 spacing: 12
 
@@ -377,10 +596,26 @@ FocusScope {
                                             if (r === "aur") return Theme.warning;
                                             if (r === "chaotic") return Theme.accent2;
                                             if (r === "cachyos") return Theme.accent;
+                                            if (r === "github" || r === "curated") return Theme.accent2;
+                                            if (r === "crates") return Theme.warning;
+                                            if (r === "pypi") return Theme.accent;
+                                            if (r === "flatpak") return Theme.accent2;
+                                            if (r === "docker") return Theme.accent;
                                             return Theme.textSub;
                                         }
                                         color: Qt.alpha(tone, 0.14)
-                                        Txt { id: repoT; anchors.centerIn: parent; role: "mono"; font.pixelSize: 9; text: toolRow.modelData.r; color: parent.tone }
+                                        Txt { id: repoT; anchors.centerIn: parent; role: "mono"; font.pixelSize: 9
+                                              text: {
+                                                  const m = toolRow.modelData;
+                                                  if (m.r === "github" || m.r === "crates" || m.r === "docker")
+                                                      return "★ " + (m.stars || 0) + (m.lang ? " · " + m.lang : "");
+                                                  if (m.r === "curated")
+                                                      return m.domain || "sélection";
+                                                  if (m.r === "pypi") return "pypi";
+                                                  if (m.r === "flatpak") return "flathub";
+                                                  return m.r;
+                                              }
+                                              color: parent.tone }
                                     }
                                 }
 
@@ -389,9 +624,13 @@ FocusScope {
                                     visible: toolRow.avail
                                     variant: "primary"
                                     height_: 30
-                                    icon: "download"
-                                    text: "Installer"
-                                    onClicked: Arsenal.install(toolRow.modelData.n)
+                                    icon: toolRow.modelData.r === "github" ? "code"
+                                        : toolRow.modelData.r === "docker" ? "download_for_offline"
+                                        : "download"
+                                    text: toolRow.modelData.r === "github" ? "Cloner"
+                                        : toolRow.modelData.r === "docker" ? "Pull"
+                                        : "Installer"
+                                    onClicked: Arsenal.installSource(toolRow.modelData)
                                 }
                                 IconButton {
                                     visible: (rowHover.hovered || toolRow.expanded) && !toolRow.avail
@@ -409,6 +648,14 @@ FocusScope {
                                     size: 30; iconSize: 16
                                     tooltip: Arsenal.isFav(toolRow.modelData.n) ? "Retirer des favoris" : "Ajouter aux favoris"
                                     onClicked: Arsenal.toggleFav(toolRow.modelData.n)
+                                }
+                                IconButton {
+                                    visible: (rowHover.hovered || toolRow.expanded) && !toolRow.avail
+                                             && (toolRow.modelData.c || []).indexOf("added") >= 0
+                                    icon: "remove_circle"
+                                    size: 30; iconSize: 16
+                                    tooltip: "Retirer de « Mes ajouts » (n'est pas désinstallé)"
+                                    onClicked: Arsenal.forget(toolRow.modelData.n)
                                 }
                                 Icon {
                                     visible: !toolRow.avail
@@ -430,18 +677,24 @@ FocusScope {
                             }
                         }
 
-                        // détail déroulant
+                        // détail déroulant (dossier qui se déploie en ressort)
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.leftMargin: 56
                             Layout.rightMargin: 4
-                            Layout.bottomMargin: toolRow.expanded ? 8 : 0
-                            visible: toolRow.expanded
+                            Layout.bottomMargin: implicitHeight > 1 ? 8 : 0
+                            visible: implicitHeight > 1
+                            clip: true
                             radius: Tokens.rMd
-                            color: Theme.s2
+                            color: Qt.alpha(toolRow.tone, 0.06)
                             border.width: 1
-                            border.color: Theme.border
+                            border.color: Qt.alpha(toolRow.tone, 0.22)
+                            opacity: toolRow.expanded ? 1 : 0
                             implicitHeight: toolRow.expanded ? detCol.implicitHeight + 24 : 0
+                            Behavior on implicitHeight {
+                                NumberAnimation { duration: Motion.dur(Motion.base); easing.type: Easing.OutBack; easing.overshoot: 0.8 }
+                            }
+                            Behavior on opacity { NumberAnimation { duration: Motion.dur(Motion.fast) } }
 
                             // fil de teinte à gauche
                             Rectangle {

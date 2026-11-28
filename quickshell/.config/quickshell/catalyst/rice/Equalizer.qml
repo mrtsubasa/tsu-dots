@@ -307,7 +307,7 @@ Singleton {
 
     function restartEE() {
         note = "Redémarrage d'EasyEffects…";
-        Quickshell.execDetached(["bash", "-c", "pkill -x easyeffects || true; sleep 1; setsid easyeffects >/dev/null 2>&1 &"]);
+        Launch.app(["bash", "-c", "pkill -x easyeffects || true; sleep 1; setsid easyeffects >/dev/null 2>&1 &"]);
         restartTimer.restart();
     }
 

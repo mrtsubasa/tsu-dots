@@ -9,6 +9,7 @@ STATE="$HOME/.cache/catalyst"
 PREV="$STATE/sono-prev-sink"
 OFF="$STATE/sono-system-off"
 PREV_MIC="$STATE/sono-prev-source"
+GUARD="$STATE/sono-mic-guard.pid"
 mkdir -p "$STATE"
 
 desktop_sink() {
@@ -50,58 +51,47 @@ restore() {
     fi
 }
 
-easyeffects_ready() {
-    pw-link -i | grep -Fxq "easyeffects_source:input_FR"
+# Le micro n'a qu'un chemin : PD200X → VoxMix → « VoxMix Micro » → applis.
+# Easy Effects ne traite que la sortie (processAllInputs=false) : s'il touchait aussi au
+# micro, la voix arriverait deux fois avec deux délais différents (voix « en double »).
+
+# Applis restées sur le micro de secours d'Easy Effects → VoxMix Micro. Jamais les flux
+# alsa_input : VoxMix lui-même capte le PD200X, le déplacer bouclerait le micro sur lui-même.
+mic_move_apps() {
+    local sources id src
+    sources=$(pactl list short sources | awk '{print $1, $2}')
+    pactl list short source-outputs | while read -r id src _; do
+        case "$(printf '%s\n' "$sources" | awk -v i="$src" '$1 == i {print $2}')" in
+            easyeffects_source) pactl move-source-output "$id" voxmix_mic 2>/dev/null ;;
+        esac
+    done
 }
 
-# Easy Effects ramène les applis sur easyeffects_source. Sa réduction de bruit y effacerait
-# la réverbération : VoxMix alimente donc cette source directement, à la place de sa chaîne.
-feed_easyeffects() {
-    local side from
-    # Easy Effects fermé : on le lance sans fenêtre, ses ports arrivent un peu après.
-    if ! easyeffects_ready; then
-        PATH="$HOME/.local/bin:$PATH" setsid -f easyeffects -w >/dev/null 2>&1 </dev/null
-        for _ in $(seq 1 50); do
-            easyeffects_ready && break
-            sleep 0.2
-        done
-        # Sa chaîne se branche après ses ports : la débrancher trop tôt laisserait les deux voix.
-        for _ in $(seq 1 25); do
-            pw-link -l | grep -Fq "|<- ee_sie_output_level:output_FR" && break
-            sleep 0.2
-        done
-        sleep 0.5
-    fi
-    if ! easyeffects_ready; then
-        echo "Easy Effects n'a pas démarré" >&2
-        return 1
-    fi
-    for side in FL FR; do
-        pw-link -l | awk -v p="easyeffects_source:input_$side" '$0 == p {on=1; next} /^[^ ]/ {on=0} on && /\|<-/ {print $2}' | while read -r from; do
-            pw-link -d "$from" "easyeffects_source:input_$side"
-        done
-        pw-link "voxmix_mic:capture_$side" "easyeffects_source:input_$side"
-    done
+# Ancienne sentinelle (rebranchait Easy Effects toutes les 2 s) : on l'arrête si elle tourne encore.
+guard_stop() {
+    [ -r "$GUARD" ] && kill "$(cat "$GUARD")" 2>/dev/null
+    rm -f "$GUARD"
 }
 
 # Micro par défaut sur VoxMix, pour les applis qui suivent le micro par défaut.
 mic_enable() {
     local current
+    guard_stop
     for _ in $(seq 1 25); do
         pactl list short sources | awk '{print $2}' | grep -Fxq voxmix_mic && break
         sleep 0.2
     done
     current=$(pactl get-default-source)
     case "$current" in
-        voxmix_*) ;;
+        voxmix_* | easyeffects_source) ;;
         *) printf '%s\n' "$current" > "$PREV_MIC" ;;
     esac
     pactl set-default-source voxmix_mic
-    sleep 1
-    feed_easyeffects
+    mic_move_apps
 }
 
 mic_restore() {
+    guard_stop
     case "$(pactl get-default-source)" in
         voxmix_*) ;;
         *) return 0 ;;
@@ -114,8 +104,8 @@ mic_restore() {
 case "${1:-}" in
     on) rm -f "$OFF"; enable ;;
     off) : > "$OFF"; restore ;;
-    # La sortie d'abord : lancer Easy Effects pour le micro peut prendre plusieurs secondes.
     auto) [ -e "$OFF" ] || enable; mic_enable ;;
     stop) restore; mic_restore ;;
+    guard) guard_stop ;; # ancienne commande : ne fait plus que l'arrêter
     *) echo "usage: $0 on|off|auto|stop" >&2; exit 2 ;;
 esac

@@ -75,7 +75,7 @@ Singleton {
     }
 
     function spawn() {
-        Quickshell.execDetached(["alacritty", "--working-directory", cwd || home]);
+        Launch.app(["alacritty", "--working-directory", cwd || home]);
     }
 
     function spawnCmd(cmd) {
@@ -86,7 +86,7 @@ Singleton {
         }
         remember(c);
         pushLine("cmd", cwdPretty + "  ▸  " + c);
-        Quickshell.execDetached(["alacritty", "--working-directory", cwd || home, "-e", "bash", "-lc", c + "; echo; exec bash"]);
+        Launch.app(["alacritty", "--working-directory", cwd || home, "-e", "bash", "-lc", c + "; echo; exec bash"]);
     }
 
     function run(cmd) {

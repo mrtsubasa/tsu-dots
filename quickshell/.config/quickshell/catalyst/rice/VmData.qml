@@ -351,6 +351,6 @@ Singleton {
 
     function openFolder() {
         PanelService.hide();
-        Quickshell.execDetached(["xdg-open", Quickshell.env("HOME") + "/VMs"]);
+        Launch.app(["xdg-open", Quickshell.env("HOME") + "/VMs"]);
     }
 }

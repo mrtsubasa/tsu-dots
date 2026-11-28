@@ -124,7 +124,7 @@ ColumnLayout {
         icon: "settings"
         text: "Gestionnaire Bluetooth"
         onClicked: {
-            Quickshell.execDetached(["blueman-manager"]);
+            Launch.app(["blueman-manager"]);
             PanelService.hide();
         }
     }

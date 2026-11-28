@@ -170,6 +170,7 @@ Singleton {
     // position verticale des panneaux sous la barre
     readonly property int belowBar: exclusive + 8
 
+
     // =====================================================================
     // ELEVATION e0..e4
     // =====================================================================

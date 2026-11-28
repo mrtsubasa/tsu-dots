@@ -65,7 +65,7 @@ Singleton {
     function update(rebootAfter) {
         PanelService.hide();
         const cmd = "'" + updater + "'" + (rebootAfter ? " && { echo; echo 'Redémarrage dans 10 s — Ctrl+C pour annuler'; sleep 10 && systemctl reboot; }" : "") + "; echo; read -n1 -rsp 'Touche pour fermer…'";
-        Quickshell.execDetached(["alacritty", "-e", "bash", "-c", cmd]);
+        Launch.app(["alacritty", "-e", "bash", "-c", cmd]);
     }
 
     function screensOff() {

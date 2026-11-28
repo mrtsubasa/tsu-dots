@@ -42,7 +42,7 @@ Singleton {
     }
 
     function openSettings() {
-        Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/sekaipop-rs", "--config"]);
+        Launch.app([Quickshell.env("HOME") + "/.local/bin/sekaipop-rs", "--config"]);
     }
 
     function run(args) {

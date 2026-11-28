@@ -118,16 +118,88 @@ Singleton {
         return "image://icon/" + s;
     }
 
+    // clé de surcharge d'icône pour une notif (desktopEntry sinon nom d'app)
+    function iconKey(n) {
+        if (!n)
+            return "";
+        return String(n.desktopEntry || n.appName || "").toLowerCase().trim();
+    }
     function iconName(n) {
         if (!n)
             return "";
-        return n.appIcon || n.desktopEntry || "";
+        // 1) surcharge utilisateur (Studio → Icônes d'applications)
+        const ov = ShellCfg.appIconFor(iconKey(n));
+        if (ov)
+            return ov;
+        // 2) ce que l'app a fourni
+        if (n.appIcon)
+            return n.appIcon;
+        if (n.desktopEntry)
+            return n.desktopEntry;
+        // 3) repli : deviner un nom d'icône de thème depuis le nom d'app
+        return String(n.appName || "").toLowerCase().replace(/\s+/g, "-");
     }
 
     function imageUrl(n) {
         if (!n)
             return "";
         return toUrl(n.image || "");
+    }
+
+    // --- fichier associé à une notif (capture, téléchargement…) --------------
+    function _expand(p) {
+        let s = String(p || "");
+        if (s.startsWith("file://"))
+            s = s.slice(7);
+        if (s.startsWith("~"))
+            s = Quickshell.env("HOME") + s.slice(1);
+        return s;
+    }
+    function isFilePath(p) {
+        const s = String(p || "");
+        return s.startsWith("/") || s.startsWith("~") || s.startsWith("file://");
+    }
+    function isImagePath(p) {
+        return /\.(png|jpe?g|gif|webp|bmp|avif)$/i.test(String(p || ""));
+    }
+    // meilleur chemin de fichier pour la notif : hint image, icône-chemin, ou
+    // chemin trouvé dans le corps (ex. « Saved: ~/Images/… »)
+    function fileOf(n) {
+        if (!n)
+            return "";
+        if (isFilePath(n.image))
+            return _expand(n.image);
+        if (isFilePath(n.appIcon))
+            return _expand(n.appIcon);
+        const m = String(n.body || "").match(/(~|\/)[^\s"'<>]+\.[A-Za-z0-9]{1,6}/);
+        return m ? _expand(m[0]) : "";
+    }
+    function openPath(p) {
+        const s = _expand(p);
+        if (s.length)
+            Launch.app(["xdg-open", s]);
+    }
+    function openDir(p) {
+        const s = _expand(p);
+        if (s.length)
+            Launch.app(["xdg-open", s.replace(/\/[^\/]*$/, "") || "/"]);
+    }
+
+    // icône de repli (symbole Material) quand l'app n'a pas d'icône résoluble
+    function fallbackIcon(n) {
+        if (!n)
+            return "notifications";
+        const t = (String(n.appName || "") + " " + String(n.summary || "") + " " + String(n.body || "")).toLowerCase();
+        if (/screenshot|capture|grim|slurp/.test(t)) return "screenshot_monitor";
+        if (/download|télécharg|saved|enregistr/.test(t)) return "download";
+        if (/update|upgrade|mise à jour|reboot/.test(t)) return "system_update_alt";
+        if (/volume|audio|son\b|micro|mute/.test(t)) return "volume_up";
+        if (/batter|charge/.test(t)) return "battery_full";
+        if (/wifi|réseau|network|ethernet|vpn/.test(t)) return "wifi";
+        if (/message|discord|mail|chat|dm\b/.test(t)) return "chat";
+        if (/music|spotify|lecture|track|now playing/.test(t)) return "music_note";
+        if (/error|erreur|échec|failed|critical/.test(t)) return "error";
+        return "notifications";
     }
 
     function urgencyColor(n) {

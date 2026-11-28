@@ -29,12 +29,12 @@ Item {
         if (it.app) {
             const d = DesktopEntries.heuristicLookup(it.app);
             if (d) {
-                d.execute();
+                Launch.entry(d);
                 return;
             }
         }
         if (it.cmd)
-            Quickshell.execDetached(["bash", "-lc", it.cmd]);
+            Launch.app(["bash", "-lc", it.cmd]);
     }
 
     ColumnLayout {

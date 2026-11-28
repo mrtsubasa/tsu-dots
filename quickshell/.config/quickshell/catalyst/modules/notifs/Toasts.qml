@@ -27,7 +27,7 @@ Scope {
             exclusiveZone: 0
             exclusionMode: ExclusionMode.Ignore
             implicitWidth: 400
-            implicitHeight: Math.max(1, stack.implicitHeight + 24)
+            implicitHeight: Math.max(1, stack.implicitHeight + 32)
             color: "transparent"
             WlrLayershell.namespace: "catalyst-notif"
             WlrLayershell.layer: WlrLayer.Overlay
@@ -44,52 +44,78 @@ Scope {
                 left: win.side === "left" ? Tokens.marginX + 4 : 0
             }
 
-            Column {
-                id: stack
-                x: 10
-                y: 8
-                width: 380
-                spacing: 8
+            // cadre frosté commun : les toasts vivent dedans (le wallpaper,
+            // flouté par la layerrule catalyst-notif, ne traverse plus)
+            Pane {
+                id: frame
+                anchors.fill: parent
+                anchors.margins: 6
+                level: 1
+                glass: ShellCfg.notifFramed
+                fillAlpha: ShellCfg.notifFramed ? ShellCfg.notifFrameOpacity : 0
+                outlined: ShellCfg.notifFramed
+                highlight: ShellCfg.notifFramed
+                shadow: ShellCfg.notifFramed
+                radius: Tokens.rXl
 
-                Repeater {
-                    model: Math.min(win.maxShown, win.total)
+                Column {
+                    id: stack
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: 10
+                    spacing: 8
 
-                    NotifCard {
-                        id: toast
-                        required property int index
-                        width: 380
-                        popup: true
-                        compact: true
-                        notif: Notifs.popupAt(Notifs.popupCount - 1 - index)
+                    Repeater {
+                        model: Math.min(win.maxShown, win.total)
 
-                        property real enter: 0
-                        Component.onCompleted: enter = 1
-                        Behavior on enter { NumberAnimation { duration: Motion.dur(Motion.slow); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.curveIn } }
-                        opacity: enter
-                        transform: Translate { x: (1 - toast.enter) * Motion.dx(24) }
-                    }
-                }
+                        NotifCard {
+                            id: toast
+                            required property int index
+                            width: stack.width
+                            popup: true
+                            compact: true
+                            framed: ShellCfg.notifFramed
+                            notif: Notifs.popupAt(Notifs.popupCount - 1 - index)
 
-                Item {
-                    visible: win.total > win.maxShown
-                    width: 380
-                    height: 26
-                    Pane {
-                        anchors.right: parent.right
-                        width: more.implicitWidth + 20
-                        height: parent.height
-                        level: 3
-                        radius: height / 2
-                        Txt {
-                            id: more
-                            anchors.centerIn: parent
-                            role: "caption"
-                            text: "+" + (win.total - win.maxShown) + " en attente"
+                            property real enter: 0
+                            Component.onCompleted: enter = 1
+                            Behavior on enter { NumberAnimation { duration: Motion.dur(Motion.slow); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.curveIn } }
+                            opacity: enter
+                            transform: Translate { x: (1 - toast.enter) * Motion.dx(24) }
                         }
-                        StateLayer {
-                            anchors.fill: parent
+                    }
+
+                    // séparateur + compteur des notifs en attente
+                    Item {
+                        visible: win.total > win.maxShown
+                        width: stack.width
+                        height: 24
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            height: 1
+                            color: Qt.alpha(Theme.text, 0.08)
+                        }
+                        Pane {
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: more.implicitWidth + 20
+                            height: 22
+                            level: 3
                             radius: height / 2
-                            onClicked: PanelService.show("control", win.modelData.name)
+                            Txt {
+                                id: more
+                                anchors.centerIn: parent
+                                role: "caption"
+                                text: "+" + (win.total - win.maxShown) + " en attente"
+                            }
+                            StateLayer {
+                                anchors.fill: parent
+                                radius: height / 2
+                                onClicked: PanelService.show("control", win.modelData.name)
+                            }
                         }
                     }
                 }

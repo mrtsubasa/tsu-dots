@@ -50,6 +50,12 @@ Singleton {
     readonly property var notifPositions: ["top-right", "top-left", "top-center", "bottom-right", "bottom-left"]
     property int notifDuration: 6
     property int notifMax: 3
+    // toasts groupés dans un cadre frosté commun + son opacité
+    property bool notifFramed: true
+    property real notifFrameOpacity: 0.86
+    // surcharge d'icône par application : clé (nom/desktopEntry en minuscule)
+    // -> nom d'icône du thème ou chemin de fichier
+    property var appIcons: ({})
     readonly property string brandPath: Quickshell.env("HOME") + "/.cache/catalyst/brand"
     readonly property string bannerPath: Quickshell.env("HOME") + "/.cache/catalyst/banner"
     // true une fois le premier chargement terminé (sécurise Themes/Atelier)
@@ -96,6 +102,9 @@ Singleton {
         notifPos = notifPositions.indexOf(obj.notifPos) >= 0 ? obj.notifPos : "top-right";
         notifDuration = Math.max(2, Math.min(15, Number(obj.notifDuration) || 6));
         notifMax = Math.max(1, Math.min(5, Number(obj.notifMax) || 3));
+        notifFramed = obj.notifFramed !== undefined ? !!obj.notifFramed : true;
+        notifFrameOpacity = Math.max(0.5, Math.min(1, Number(obj.notifFrameOpacity) || 0.86));
+        appIcons = (obj.appIcons && typeof obj.appIcons === "object") ? obj.appIcons : ({});
         launcherStyle = ["list", "compact", "grid", "full", "console"].indexOf(obj.launcherStyle) >= 0 ? obj.launcherStyle : "list";
         launcherPos = ["top", "center", "bottom", "left", "right"].indexOf(obj.launcherPos) >= 0 ? obj.launcherPos : "top";
         fontUi = String(obj.fontUi || "");
@@ -163,7 +172,10 @@ Singleton {
             editor: editor,
             notifPos: notifPos,
             notifDuration: notifDuration,
-            notifMax: notifMax
+            notifMax: notifMax,
+            notifFramed: notifFramed,
+            notifFrameOpacity: notifFrameOpacity,
+            appIcons: appIcons
         }, null, 2) + "\n";
     }
 
@@ -175,6 +187,22 @@ Singleton {
     function set(key, value) {
         root[key] = value;
         save();
+    }
+    // surcharge d'icône d'app : icon vide = retrait de la surcharge
+    function setAppIcon(app, icon) {
+        const k = String(app || "").toLowerCase().trim();
+        if (!k.length)
+            return;
+        const m = Object.assign({}, appIcons);
+        if (icon && String(icon).trim().length)
+            m[k] = String(icon).trim();
+        else
+            delete m[k];
+        appIcons = m;
+        save();
+    }
+    function appIconFor(app) {
+        return appIcons[String(app || "").toLowerCase().trim()] || "";
     }
 
     function shellEscape(str) {

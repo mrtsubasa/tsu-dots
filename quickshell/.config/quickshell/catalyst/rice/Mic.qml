@@ -50,7 +50,7 @@ Singleton {
             }
             wantProcessed = true;
             starting = true;
-            Quickshell.execDetached(["easyeffects", "--service-mode", "--hide-window"]);
+            Launch.app(["easyeffects", "--service-mode", "--hide-window"]);
             eeTimeout.restart();
         } else {
             wantProcessed = false;
@@ -140,6 +140,6 @@ Singleton {
 
     // ---------------- caméra virtuelle OBS ----------------
     function startVirtualCam() {
-        Quickshell.execDetached(["sh", "-c", "pgrep -x obs >/dev/null || exec obs --startvirtualcam --minimize-to-tray"]);
+        Launch.app(["sh", "-c", "pgrep -x obs >/dev/null || exec obs --startvirtualcam --minimize-to-tray"]);
     }
 }

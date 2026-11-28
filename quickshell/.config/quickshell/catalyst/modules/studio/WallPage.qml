@@ -108,7 +108,7 @@ ColumnLayout {
         text: "Bibliothèque  " + root.shown.length
         actionText: "Ouvrir le dossier"
         actionIcon: "folder_open"
-        onAction: Quickshell.execDetached(["xdg-open", Walls.dir])
+        onAction: Launch.app(["xdg-open", Walls.dir])
     }
 
     // filtres de la bibliothèque (rangée à part : la barre du haut est déjà pleine)
@@ -271,7 +271,7 @@ ColumnLayout {
         actionIcon: "terminal"
         onAction: {
             const s = Quickshell.env("HOME") + "/.config/niri/scripts/";
-            Quickshell.execDetached(["bash", s + "here.sh", "--", s + "wallhaven_wallpaper.sh"]);
+            Launch.app(["bash", s + "here.sh", "--", s + "wallhaven_wallpaper.sh"]);
             PanelService.hide();
         }
     }

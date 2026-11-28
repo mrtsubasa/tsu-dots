@@ -209,7 +209,7 @@ ColumnLayout {
                 variant: "secondary"
                 icon: "open_in_new"
                 text: "Ouvrir un terminal"
-                onClicked: Quickshell.execDetached(["alacritty"])
+                onClicked: Launch.app(["alacritty"])
             }
         }
     }

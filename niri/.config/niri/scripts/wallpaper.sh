@@ -159,11 +159,14 @@ extract_frame() {
         || ffmpeg -y -i "$vid" -frames:v 1 -q:v 2 "$out" >/dev/null 2>&1
 }
 
+# Décodage matériel sans recopie (auto-safe retombe seul en logiciel si
+# l'interop GPU échoue) ; mise à l'échelle par vo=gpu, pas de --vf=scale
+# (filtre CPU appliqué à chaque image, sur chaque écran).
 mpv_opts() {
     if [ "${1:-}" = "sw" ]; then
-        echo "no-audio --loop --panscan=1.0 --hwdec=no --gpu-api=opengl --vo=gpu --vf=scale=1920:1080 --profile=fast"
+        echo "no-audio --loop --panscan=1.0 --hwdec=no --gpu-api=opengl --vo=gpu --profile=fast --framedrop=vo"
     else
-        echo "no-audio --loop --panscan=1.0 --hwdec=auto-copy --gpu-api=opengl --vo=gpu --vf=scale=1920:1080 --profile=fast"
+        echo "no-audio --loop --panscan=1.0 --hwdec=auto-safe --gpu-api=opengl --vo=gpu --profile=fast --framedrop=vo"
     fi
 }
 
@@ -174,12 +177,12 @@ start_mpvpaper() {
     mapfile -t outs < <(list_outputs)
     if [ "${#outs[@]}" -eq 0 ]; then
         log "mpvpaper ALL"
-        mpvpaper -f -o "$opts" ALL "$vid" 9>&- >>"${XDG_RUNTIME_DIR:-/tmp}/mpvpaper.log" 2>&1 || true
+        mpvpaper -f -p -o "$opts" ALL "$vid" 9>&- >>"${XDG_RUNTIME_DIR:-/tmp}/mpvpaper.log" 2>&1 || true
         return
     fi
     for o in "${outs[@]}"; do
         log "mpvpaper $o"
-        mpvpaper -f -o "$opts" "$o" "$vid" 9>&- >>"${XDG_RUNTIME_DIR:-/tmp}/mpvpaper.log" 2>&1 || true
+        mpvpaper -f -p -o "$opts" "$o" "$vid" 9>&- >>"${XDG_RUNTIME_DIR:-/tmp}/mpvpaper.log" 2>&1 || true
     done
 }
 

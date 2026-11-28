@@ -31,6 +31,7 @@ Singleton {
     property string busyId: ""               // serveur en cours de connexion
     property string activeId: ""             // serveur de la dernière connexion
     property string activeName: ""
+    property string activeCity: ""
     property string note: ""
     property bool noteError: false
     property int users: 0
@@ -150,6 +151,7 @@ Singleton {
             if (r && r.ok && r.uuid) {
                 root.activeId = connProc.serverId;
                 root.activeName = connProc.serverName;
+                root.activeCity = "";
                 Vpn.refresh();
                 // monte la connexion via le chemin éprouvé du hub
                 Vpn.up({ uuid: r.uuid, label: "ProtonVPN · " + connProc.serverName });
@@ -165,8 +167,33 @@ Singleton {
             Vpn.down(conn);
     }
 
-    // libère busyId quand l'état de connexion change
-    onConnectedChanged: busyId = ""
+    // libère busyId quand l'état de connexion change ; une fois connecté,
+    // relit le vrai serveur (vaut aussi après un redémarrage du shell)
+    onConnectedChanged: {
+        busyId = "";
+        if (connected)
+            readCurrent();
+    }
+
+    function readCurrent() {
+        curProc.buf = "";
+        curProc.running = true;
+    }
+    Process {
+        id: curProc
+        command: ["python3", root.script, "current"]
+        property string buf: ""
+        stdout: SplitParser { onRead: d => curProc.buf += d }
+        onExited: {
+            let r = null;
+            try { r = JSON.parse(curProc.buf); } catch (e) {}
+            if (r && r.ok) {
+                root.activeId = r.id;
+                root.activeName = r.name;
+                root.activeCity = r.city;
+            }
+        }
+    }
 
     Timer {
         interval: 5000
@@ -175,5 +202,9 @@ Singleton {
         onTriggered: Vpn.refresh()
     }
 
-    Component.onCompleted: refresh()
+    Component.onCompleted: {
+        refresh();
+        if (connected)
+            readCurrent();
+    }
 }

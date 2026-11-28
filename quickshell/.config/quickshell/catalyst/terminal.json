@@ -17,5 +17,11 @@
   "scrollback": 0,
   "copyOnSelect": false,
   "colors": "terminal",
-  "fetchStyle": "box"
+  "colorPreset": "catppuccin-mocha",
+  "palette": null,
+  "fetchStyle": "box",
+  "fetchColor": "accent",
+  "fetchModules": {
+    "disk": false
+  }
 }

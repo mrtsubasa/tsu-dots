@@ -188,7 +188,7 @@ Singleton {
         }
         // execDetached détache vraiment le processus : aucune dépendance au
         // lanceur (Hyprland ou niri) et survit à un redémarrage du shell.
-        Quickshell.execDetached(["bash", "-lc", cmd]);
+        Launch.app(["bash", "-lc", cmd]);
     }
 
     // applications ouvertes qui ne sont pas épinglées : [{ appId, wins }]
@@ -263,9 +263,9 @@ Singleton {
     function newInstance(app) {
         const d = app.desktop ? DesktopEntries.byId(app.desktop) : DesktopEntries.heuristicLookup(app.wmclass || app.id);
         if (d)
-            d.execute();
+            Launch.entry(d);
         else if (app.exec)
-            Quickshell.execDetached(["bash", "-lc", app.exec]);
+            Launch.app(["bash", "-lc", app.exec]);
     }
 
     function closeAll(app) {

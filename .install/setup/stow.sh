@@ -33,7 +33,7 @@ STOW_DIRS=(
     "fastfetch"     # System info
     "kde"           # KDE globals (terminal, fonts, icons)
     "theming"       # Qt5/Qt6/GTK theme configuration
-    "niri"          # Catalyst helper scripts (~/.config/niri/scripts)
+    "niri"          # niri config.kdl + outputs.kdl + scripts (~/.config/niri)
     "alacritty"     # Terminal opened by Catalyst panels
     "ghostty"       # Terminal
 )

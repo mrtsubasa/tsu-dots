@@ -98,14 +98,14 @@ Singleton {
     function openNet(net) {
         const u = urlFor(net);
         if (u.length)
-            Quickshell.execDetached(["xdg-open", u]);
+            Launch.app(["xdg-open", u]);
         else
             Quickshell.execDetached(["sh", "-c", "printf '%s' \"$1\" | wl-copy && notify-send 'Profil' \"$2 copié : $1\"", "_", link(net.id), net.label]);
     }
 
     function openWebsite() {
         if (website.length)
-            Quickshell.execDetached(["xdg-open", websiteUrl()]);
+            Launch.app(["xdg-open", websiteUrl()]);
     }
 
     function dump() {

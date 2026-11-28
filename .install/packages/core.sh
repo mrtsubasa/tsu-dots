@@ -30,6 +30,14 @@ CORE_PACKAGES=(
     "xdg-utils"
     "qt5-wayland"
     "qt6-wayland"
+
+    # niri (deuxième compositeur, config complète dans niri/)
+    "niri"
+    "xwayland-satellite"       # applis X11 sous niri
+    "xdg-desktop-portal-gnome" # partage d'écran sous niri
+    "xdg-desktop-portal-wlr"   # portail wlroots (fallback)
+    "swaybg"                   # fond d'écran niri
+    "wlr-randr"                # gestion des sorties niri
 )
 
 CORE_AUR_PACKAGES=(

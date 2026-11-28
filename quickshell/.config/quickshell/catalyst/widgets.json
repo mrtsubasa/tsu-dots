@@ -1,19 +1,17 @@
 {
-  "seq": 8,
+  "seq": 9,
   "items": [
     {
-      "id": "w5",
-      "type": "launch",
+      "id": "w8",
+      "type": "silverwolf",
       "screen": "DP-2",
-      "x": 40,
-      "y": 92,
-      "w": 360,
-      "h": 184,
+      "x": 74,
+      "y": 126,
+      "w": 240,
+      "h": 260,
       "visible": true,
-      "z": 8,
-      "props": {
-        "style": "glass"
-      }
+      "z": 1,
+      "props": {}
     }
   ]
 }

@@ -54,7 +54,7 @@ Scope {
                             label: modelData.label
                             onClicked: {
                                 const home = Quickshell.env("HOME") + "/.config/niri/scripts/";
-                                Quickshell.execDetached(["bash", home + "here.sh", "--", home + modelData.cmd[0]].concat(modelData.cmd.slice(1)));
+                                Launch.app(["bash", home + "here.sh", "--", home + modelData.cmd[0]].concat(modelData.cmd.slice(1)));
                                 PanelService.hide();
                             }
                         }

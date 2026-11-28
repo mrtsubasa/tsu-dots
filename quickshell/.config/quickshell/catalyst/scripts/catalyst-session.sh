@@ -42,7 +42,14 @@ if [[ "${1:-}" == "restart" || "$alive" -eq 0 ]]; then
     pkill -f "^/usr/bin/pactl subscribe$" >/dev/null 2>&1 || true
     pkill -x hyprsunset >/dev/null 2>&1 || true
     sleep 0.15
-    qs -p "$QS_PATH" -n -d >/dev/null 2>&1 &
+    # scope dédié : le shell ne partage plus le cgroup de ce qui l'a lancé
+    # (raccourci, terminal…) et systemd-oomd ne l'emporte plus avec une appli
+    if command -v systemd-run >/dev/null 2>&1; then
+        systemd-run --user --scope --quiet --collect --unit="catalyst-shell-$$" \
+            qs -p "$QS_PATH" -n -d >/dev/null 2>&1 &
+    else
+        qs -p "$QS_PATH" -n -d >/dev/null 2>&1 &
+    fi
     sleep 0.35
 fi
 

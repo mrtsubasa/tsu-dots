@@ -10,7 +10,7 @@
   "theme": "",
   "brand": "catalyst",
   "banner": "Silver Wolf",
-  "launcherStyle": "list",
+  "launcherStyle": "grid",
   "launcherPos": "top",
   "fontUi": "",
   "fontDisplay": "",
@@ -26,5 +26,8 @@
   "editor": "zed",
   "notifPos": "top-center",
   "notifDuration": 6,
-  "notifMax": 3
+  "notifMax": 3,
+  "notifFramed": true,
+  "notifFrameOpacity": 0.86,
+  "appIcons": {}
 }

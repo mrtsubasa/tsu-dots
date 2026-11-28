@@ -40,16 +40,31 @@ Singleton {
     // un outil peut porter plusieurs binaires ; on cherche une recette par nom
     // de paquet ou par binaire exécutable
     function recipesFor(name, bins) {
-        if (recipes[name])
-            return recipes[name];
         const list = bins || [];
-        for (let i = 0; i < list.length; i++)
-            if (recipes[list[i]])
-                return recipes[list[i]];
-        return [];
+        const bin0 = list.length ? list[0] : name;
+        let curated = [];
+        if (recipes[name])
+            curated = recipes[name];
+        else {
+            for (let i = 0; i < list.length; i++)
+                if (recipes[list[i]]) { curated = recipes[list[i]]; break; }
+        }
+        // formulaire générique « commande libre » pour TOUT outil : les
+        // arguments sont passés tels quels (pas de flags inventés)
+        return curated.concat([genericRecipe(bin0)]);
     }
     function hasRecipe(name) {
         return !!recipes[name];
+    }
+    // recette générique : un champ d'arguments libres découpé en tokens argv
+    function genericRecipe(bin) {
+        return {
+            label: "Commande libre",
+            desc: "Arguments passés tels quels à " + bin,
+            generic: true,
+            argv: [bin, "{args}"],
+            fields: [{ key: "args", label: "Arguments", ph: "ex. --help", type: "args", req: false }]
+        };
     }
 
     function esc(s) {
@@ -109,9 +124,13 @@ Singleton {
         return n;
     }
 
+    // sources distantes : repos (dépôts+AUR), github, curated (sélection),
+    // crates, pypi, flatpak, docker. "curated" peut se parcourir sans requête.
+    property string remoteSource: "repos"
+    readonly property bool sourceBrowsable: remoteSource === "curated"
     function searchRemote() {
         const q = query.trim();
-        if (!includeAvailable || q.length < 2) {
+        if (!includeAvailable || (!sourceBrowsable && q.length < 2)) {
             remote = [];
             return;
         }
@@ -119,17 +138,22 @@ Singleton {
     }
     onQueryChanged: searchRemote()
     onIncludeAvailableChanged: searchRemote()
+    onRemoteSourceChanged: { remote = []; searchRemote(); }
 
+    // nom de sous-commande arsenal.py par source
+    function _sourceCmd(src) {
+        return src === "repos" ? "search" : src;
+    }
     Timer {
         id: remoteDebounce
         interval: 350
         onTriggered: {
             const q = root.query.trim();
-            if (q.length < 2) { root.remote = []; return; }
+            if (!root.sourceBrowsable && q.length < 2) { root.remote = []; return; }
             root.searching = true;
             root.remoteQuery = q;
             searchProc.buf = "";
-            searchProc.command = ["python3", root.script, "search", q];
+            searchProc.command = ["python3", root.script, root._sourceCmd(root.remoteSource), q];
             searchProc.running = true;
         }
     }
@@ -149,9 +173,52 @@ Singleton {
     // installation (toujours explicite, dans un terminal, sudo via paru)
     function install(name) {
         PanelService.hide();
-        Quickshell.execDetached(["alacritty", "--title", "Installer " + name,
+        Launch.app(["alacritty", "--title", "Installer " + name,
             "-e", "bash", "-c",
             "printf '\\033[1;35m== Installation de %s ==\\033[0m\\n' \"$1\"; paru -S -- \"$1\"; echo; read -n1 -rs -p 'Touche pour fermer…'", "_", name]);
+    }
+
+    // install d'un dépôt GitHub : clone + build best-effort, dans un terminal
+    // visible (le script demande confirmation avant de construire)
+    function installGithub(url, name) {
+        if (!url)
+            return;
+        PanelService.hide();
+        const sh = Quickshell.env("HOME") + "/.config/quickshell/catalyst/scripts/arsenal-git.sh";
+        Launch.app(["alacritty", "--title", "GitHub · " + (name || url),
+            "-e", "bash", sh, url, name || ""]);
+    }
+
+    // install générique d'une commande (curated/crates/pypi/flatpak/docker) :
+    // la commande exacte est affichée et confirmée dans un terminal visible.
+    function installShell(title, cmd) {
+        if (!cmd)
+            return;
+        PanelService.hide();
+        const wrap = "printf '\\033[1;35m== %s ==\\033[0m\\n\\n' \"$1\"; "
+            + "printf '\\033[2m$ %s\\033[0m\\n\\n' \"$2\"; "
+            + "read -rp 'Entrée pour lancer, Ctrl-C pour annuler… ' _; "
+            + "bash -c \"$2\"; ec=$?; "
+            + "printf '\\n\\033[2m[terminé — code %s]\\033[0m\\n' \"$ec\"; read -n1 -rs -p 'Touche pour fermer…'";
+        Launch.app(["alacritty", "--title", title,
+            "-e", "bash", "-c", wrap, "_", title, cmd]);
+    }
+
+    // aiguillage d'install selon la source de l'item
+    function installSource(item) {
+        if (!item)
+            return;
+        // enregistré d'avance : le catalogue ne le montre qu'une fois réellement installé
+        Quickshell.execDetached(["python3", script, "add", item.n, item.repo || "repos",
+            item.desc || item.d || "", item.url || ""]);
+        if (item.repo === "github")
+            installGithub(item.url, item.n);
+        else if (item.repo === undefined || item.repo === "blackarch" || item.repo === "aur"
+                 || item.repo === "chaotic" || item.repo === "cachyos" || item.repo === "core"
+                 || item.repo === "extra" || item.repo === "multilib")
+            install(item.n);
+        else if (item.install)
+            installShell(item.n + " · " + item.repo, item.install);
     }
 
     function isFav(name) {
@@ -178,23 +245,23 @@ Singleton {
     function runInTerminal(bin) {
         pushRecent(bin);
         PanelService.hide();
-        Quickshell.execDetached(["alacritty", "--title", bin + " · arsenal", "-e", "bash", "-c",
+        Launch.app(["alacritty", "--title", bin + " · arsenal", "-e", "bash", "-c",
             "printf '\\033[1;35m%s\\033[0m\\n' \"$1 — Ctrl+C pour arrêter, touche pour fermer\"; \"$1\"; echo; read -n1 -rs", "_", bin]);
     }
     function help(bin) {
         pushRecent(bin);
         PanelService.hide();
-        Quickshell.execDetached(["alacritty", "--title", bin + " · aide", "-e", "bash", "-c",
+        Launch.app(["alacritty", "--title", bin + " · aide", "-e", "bash", "-c",
             "\"$1\" --help 2>&1 | less -R || man \"$1\" || { \"$1\" -h 2>&1 | less -R; }; ", "_", bin]);
     }
     function manpage(bin) {
         PanelService.hide();
-        Quickshell.execDetached(["alacritty", "--title", "man " + bin, "-e", "man", bin]);
+        Launch.app(["alacritty", "--title", "man " + bin, "-e", "man", bin]);
     }
     function launchGui(bin) {
         pushRecent(bin);
         PanelService.hide();
-        Quickshell.execDetached(["bash", "-lc", bin]);
+        Launch.app(["bash", "-lc", bin]);
     }
     function copyName(name) {
         Quickshell.execDetached(["bash", "-c", "printf '%s' \"$1\" | wl-copy", "_", name]);
@@ -205,9 +272,11 @@ Singleton {
     // Renvoie { argv, missing } — missing = champs requis non remplis.
     function buildRecipe(recipe, values) {
         const req = {};
+        const kind = {};
         for (let i = 0; i < (recipe.fields || []).length; i++) {
             const f = recipe.fields[i];
             req[f.key] = !!f.req;
+            kind[f.key] = f.type || "text";
         }
         const missing = [];
         const argv = [];
@@ -220,6 +289,14 @@ Singleton {
                     if (req[m[1]])
                         missing.push(m[1]);
                     continue; // token seul et vide : on saute l'argument
+                }
+                // champ « args » : découpé en plusieurs tokens (respecte les
+                // guillemets : "a b" ou 'a b' restent un seul argument)
+                if (kind[m[1]] === "args") {
+                    const parts = v.match(/"[^"]*"|'[^']*'|\S+/g) || [];
+                    for (let k = 0; k < parts.length; k++)
+                        argv.push(parts[k].replace(/^["']|["']$/g, ""));
+                    continue;
                 }
                 argv.push(v);
             } else {
@@ -244,7 +321,7 @@ Singleton {
         PanelService.hide();
         const sh = "printf '\\033[1;35m%s\\033[0m\\n\\n' \"$*\"; \"$@\"; ec=$?; "
             + "printf '\\n\\033[2m[terminé — code %s]\\033[0m\\n' \"$ec\"; read -n1 -rs -p 'Touche pour fermer…'";
-        Quickshell.execDetached(["alacritty", "--title", title, "-e", "bash", "-c", sh, "arsenal"].concat(argv));
+        Launch.app(["alacritty", "--title", title, "-e", "bash", "-c", sh, "arsenal"].concat(argv));
     }
 
     // détails d'un outil (binaires, version, url) — à la demande
@@ -275,6 +352,12 @@ Singleton {
     function refresh() {
         builder.running = true;
     }
+    // retire de « Mes ajouts » (auto-détecté compris) puis reconstruit
+    function forget(name) {
+        forgetProc.command = ["python3", script, "forget", name];
+        forgetProc.running = true;
+    }
+    Process { id: forgetProc; onExited: root.refresh() }
     function saveState() {
         writer.command = ["bash", "-c", "mkdir -p \"$(dirname \"$1\")\" && printf '%s' \"$2\" > \"$1\"",
             "_", statePath, JSON.stringify({ favorites: favorites, recents: recents })];

@@ -15,6 +15,7 @@ singleton Themes Themes.qml
 singleton OmarchyRice OmarchyRice.qml
 singleton ShellCfg ShellCfg.qml
 singleton TermCfg TermCfg.qml
+singleton ShotCfg ShotCfg.qml
 singleton Fonts Fonts.qml
 singleton Profile Profile.qml
 singleton Players Players.qml
@@ -60,3 +61,4 @@ singleton Cam Cam.qml
 singleton Arsenal Arsenal.qml
 singleton SekaiPop SekaiPop.qml
 singleton Sono Sono.qml
+singleton Launch Launch.qml

@@ -1,6 +1,9 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import Quickshell.Widgets
 import qs.rice
 import qs.kit
 
@@ -8,6 +11,32 @@ import qs.kit
 ColumnLayout {
     id: root
     spacing: 16
+
+    // apps connues : celles vues dans l'historique des notifs + celles déjà
+    // surchargées. Sert à la section « Icônes d'applications ».
+    readonly property var appList: {
+        const seen = {};
+        const out = [];
+        for (let i = 0; i < Notifs.items.length; i++) {
+            const it = Notifs.items[i];
+            if (!it)
+                continue;
+            const name = String(it.appName || "");
+            const key = String(it.desktopEntry || name).toLowerCase().trim();
+            if (!key.length || seen[key])
+                continue;
+            seen[key] = true;
+            out.push({ name: name.length ? name : key, key: key });
+        }
+        const ov = ShellCfg.appIcons;
+        for (const k in ov) {
+            if (!seen[k]) {
+                seen[k] = true;
+                out.push({ name: k, key: k });
+            }
+        }
+        return out;
+    }
 
     SectionHeader { Layout.fillWidth: true; text: "Interface" }
 
@@ -256,6 +285,151 @@ ColumnLayout {
                 step: 1
                 valueText: String(ShellCfg.notifMax)
                 onMoved: v => ShellCfg.set("notifMax", Math.round(v))
+            }
+        }
+        SettingRow {
+            Layout.fillWidth: true
+            icon: "crop_square"
+            title: "Cadre groupé"
+            subtitle: "Regroupe les toasts dans un cadre frosté (le fond ne traverse plus). Sinon : cartes séparées."
+            Toggle {
+                checked: ShellCfg.notifFramed
+                onToggled: ShellCfg.set("notifFramed", !ShellCfg.notifFramed)
+            }
+        }
+        SettingRow {
+            Layout.fillWidth: true
+            visible: ShellCfg.notifFramed
+            icon: "opacity"
+            title: "Opacité du cadre"
+            subtitle: "Plus opaque = on voit moins le fond derrière (qui reste flouté)"
+            Slider {
+                // la course 0..1 représente l'opacité 0.5..1.0 (remap)
+                width: 200
+                implicitHeight: 30
+                icon: "opacity"
+                maximum: 1
+                value: (ShellCfg.notifFrameOpacity - 0.5) / 0.5
+                step: 0.04
+                valueText: Math.round(ShellCfg.notifFrameOpacity * 100) + " %"
+                onMoved: v => ShellCfg.set("notifFrameOpacity", 0.5 + v * 0.5)
+            }
+        }
+    }
+
+    SectionHeader { Layout.fillWidth: true; text: "Icônes d'applications" }
+
+    Group {
+        Layout.fillWidth: true
+
+        Txt {
+            Layout.fillWidth: true
+            role: "caption"
+            color: Theme.textSub
+            wrapMode: Text.WordWrap
+            text: "Choisis l'icône affichée dans les notifications pour chaque app. "
+                + "Entre un nom d'icône du thème (ex. « firefox », « discord ») ou un chemin de fichier. Vide = automatique."
+        }
+
+        // ajouter une app à la main (non encore vue dans les notifs)
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.topMargin: 4
+            spacing: 8
+            Field {
+                id: newApp
+                Layout.preferredWidth: 150
+                placeholder: "nom de l'app"
+            }
+            Field {
+                id: newIcon
+                Layout.fillWidth: true
+                placeholder: "icône (nom ou chemin)"
+                onAccepted: { if (newApp.text.length) { ShellCfg.setAppIcon(newApp.text, text); newApp.text = ""; text = ""; } }
+            }
+            Button {
+                variant: "secondary"; height_: 30; icon: "add"; text: "Ajouter"
+                disabled: newApp.text.length === 0
+                onClicked: { ShellCfg.setAppIcon(newApp.text, newIcon.text); newApp.text = ""; newIcon.text = ""; }
+            }
+        }
+
+        EmptyState {
+            Layout.fillWidth: true
+            visible: root.appList.length === 0
+            icon: "apps"
+            title: "Aucune application"
+            text: "Les apps apparaissent ici dès qu'elles envoient une notification."
+        }
+
+        Repeater {
+            model: root.appList
+            RowLayout {
+                id: appRow
+                required property var modelData
+                readonly property string key: modelData.key
+                readonly property string resolved: ShellCfg.appIconFor(key) || key
+                Layout.fillWidth: true
+                Layout.topMargin: 2
+                spacing: 10
+
+                // aperçu de l'icône
+                Rectangle {
+                    Layout.preferredWidth: 36; Layout.preferredHeight: 36
+                    radius: Tokens.rSm
+                    color: Qt.alpha(Theme.text, 0.05)
+                    border.width: 1; border.color: Theme.border
+                    IconImage {
+                        id: prev
+                        anchors.centerIn: parent
+                        implicitSize: 24
+                        source: Notifs.toUrl(appRow.resolved)
+                        visible: status === Image.Ready
+                    }
+                    Txt {
+                        anchors.centerIn: parent
+                        visible: !prev.visible
+                        role: "heading"
+                        text: appRow.modelData.name.charAt(0).toUpperCase()
+                        color: Theme.textSub
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.preferredWidth: 140
+                    spacing: 0
+                    Txt { role: "label"; text: appRow.modelData.name; elide: Text.ElideRight; Layout.fillWidth: true }
+                    Txt { role: "mono"; font.pixelSize: 10; color: Theme.textFaint
+                          text: ShellCfg.appIconFor(appRow.key).length ? "personnalisée" : "auto"
+                          Layout.fillWidth: true }
+                }
+
+                Field {
+                    id: iconField
+                    Layout.fillWidth: true
+                    placeholder: "nom d'icône ou chemin…"
+                    text: ShellCfg.appIconFor(appRow.key)
+                    onAccepted: ShellCfg.setAppIcon(appRow.key, text)
+                }
+                IconButton {
+                    icon: "folder_open"; variant: "tonal"; size: Tokens.ctrl; iconSize: 16
+                    tooltip: "Choisir un fichier"
+                    onClicked: iconPicker.running = true
+                }
+                Process {
+                    id: iconPicker
+                    property string out: ""
+                    command: ["zenity", "--file-selection", "--title", "Icône pour " + appRow.modelData.name]
+                    stdout: SplitParser { onRead: line => iconPicker.out = line.trim() }
+                    onStarted: out = ""
+                    onExited: { if (iconPicker.out.length) { iconField.text = iconPicker.out; ShellCfg.setAppIcon(appRow.key, iconPicker.out); } }
+                }
+                IconButton {
+                    icon: "restart_alt"; variant: "ghost"; size: Tokens.ctrl; iconSize: 16
+                    tooltip: "Réinitialiser (auto)"
+                    visible: ShellCfg.appIconFor(appRow.key).length > 0
+                    onClicked: { iconField.text = ""; ShellCfg.setAppIcon(appRow.key, ""); }
+                }
             }
         }
     }

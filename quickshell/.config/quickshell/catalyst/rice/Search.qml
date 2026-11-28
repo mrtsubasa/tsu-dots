@@ -152,11 +152,11 @@ Singleton {
         const home = Quickshell.env("HOME");
         const name = dir.split("/").pop();
         return { kind: "project", id: "p:" + dir, title: name, subtitle: dir.replace(home, "~") + "  ·  ouvrir dans " + ShellCfg.editor, icon: "folder_code", score: score,
-            action: () => { PanelService.hide(); Quickshell.execDetached(["bash", "-lc", ShellCfg.editor + " \"$1\"", "_", dir]); } };
+            action: () => { PanelService.hide(); Launch.app(["bash", "-lc", ShellCfg.editor + " \"$1\"", "_", dir]); } };
     }
     function sshResult(host, score) {
         return { kind: "ssh", id: "s:" + host, title: "ssh " + host, subtitle: "Connexion SSH dans un terminal", icon: "terminal", score: score,
-            action: () => { PanelService.hide(); Quickshell.execDetached(["alacritty", "-e", "ssh", host]); } };
+            action: () => { PanelService.hide(); Launch.app(["alacritty", "-e", "ssh", host]); } };
     }
 
     // ------------------------------------------------------------------
@@ -256,7 +256,7 @@ Singleton {
         if (mode === "shell") {
             const cmd = raw.slice(1).trim();
             if (cmd.length)
-                out.push({ kind: "shell", id: "shell", title: cmd, subtitle: "Exécuter dans le terminal", icon: "terminal", score: 999, action: () => { PanelService.hide(); Quickshell.execDetached(["alacritty", "--hold", "-e", "bash", "-lc", cmd]); } });
+                out.push({ kind: "shell", id: "shell", title: cmd, subtitle: "Exécuter dans le terminal", icon: "terminal", score: 999, action: () => { PanelService.hide(); Launch.app(["alacritty", "--hold", "-e", "bash", "-lc", cmd]); } });
             results = out;
             selected = 0;
             return;
@@ -365,7 +365,7 @@ Singleton {
         usage = u;
         saveUsage();
         PanelService.hide();
-        a.execute();
+        Launch.entry(a);
     }
 
     function saveUsage() {

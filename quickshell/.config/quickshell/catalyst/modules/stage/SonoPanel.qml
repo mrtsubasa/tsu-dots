@@ -156,7 +156,7 @@ FocusScope {
         Segmented {
             Layout.fillWidth: true
             compact: true
-            model: [{ id: "sono", label: "Sono", icon: "speaker" }, { id: "micro", label: "Micro", icon: "mic" }, { id: "voix", label: "Voix", icon: "face" }, { id: "effets", label: "Effets", icon: "tune" }, { id: "labo", label: "Labo", icon: "science" }]
+            model: [{ id: "sono", label: "Sono", icon: "speaker" }, { id: "applis", label: "Applis", icon: "apps" }, { id: "micro", label: "Micro", icon: "mic" }, { id: "voix", label: "Voix", icon: "face" }, { id: "effets", label: "Effets", icon: "tune" }, { id: "labo", label: "Labo", icon: "science" }]
             current: Sono.tab
             onSelected: id => Sono.tab = id
         }
@@ -179,334 +179,16 @@ FocusScope {
             text: Sono.error
         }
 
-        ColumnLayout {
-        visible: Sono.tab === "sono"
-        Layout.fillWidth: true
-        spacing: 12
-
-        RowLayout {
+        SonoMain {
+            visible: Sono.tab === "sono"
             Layout.fillWidth: true
-            spacing: 8
-            Button {
-                Layout.fillWidth: true
-                height_: 52
-                variant: Sono.on ? "primary" : "secondary"
-                icon: "power_settings_new"
-                text: !Sono.on ? "Allumer la sono" : (Sono.muted ? "Sono allumée, son coupé" : "Sono allumée")
-                busy: Sono.starting
-                onClicked: Sono.on ? Sono.powerOff() : Sono.powerOn()
-            }
-            Button {
-                Layout.preferredWidth: 120
-                height_: 52
-                variant: "danger"
-                icon: Sono.muted ? "volume_off" : "volume_mute"
-                text: Sono.muted ? "Coupé" : "Couper"
-                disabled: !Sono.running
-                onClicked: Sono.setMuted(!Sono.muted)
-            }
-            Pad { label: "ÉCHO"; tone: Theme.accent2; onHeld: on => Sono.setThrow(on) }
-            Pad { label: "COUPE MICRO"; tone: Theme.warning; onHeld: on => Sono.setCut(on) }
+            panel: root
         }
 
-        RowLayout {
+        SonoApps {
+            visible: Sono.tab === "applis"
             Layout.fillWidth: true
-            spacing: 10
-            Icon { name: "hearing"; size: 18; color: root.mic.monitor === true ? Theme.accent : Theme.textSub }
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 0
-                Txt { role: "label"; text: "Retour de voix" }
-                Txt {
-                    Layout.fillWidth: true
-                    role: "caption"
-                    wrapMode: Text.WordWrap
-                    color: root.strayMicApps.length ? Theme.warning : Theme.textFaint
-                    text: root.strayMicApps.length ? root.strayMicApps.join(", ") + " n'utilise pas « VoxMix Micro » : règle son micro dessus."
-                        : root.voiceApps.length ? (root.mic.monitor === true ? "Tu t'entends dans le casque, et " : "Tu ne t'entends pas, mais ") + root.voiceApps.join(", ") + " reçoit ta voix " + (root.voiceFx.toApps === true ? "avec les effets." : "sans les effets.")
-                        : (root.mic.monitor === true ? "Tu t'entends dans le casque. " : "") + "Dans tes applis, choisis « VoxMix Micro » pour parler en même temps."
-                }
-            }
-            Toggle {
-                checked: root.mic.monitor === true
-                disabled: !Sono.running
-                onToggled: value => Sono.send({ cmd: "mic.monitor", on: value })
-            }
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 10
-            Icon { name: "keyboard"; size: 18; color: root.voiceFx.keysOnly === true ? Theme.accent : Theme.textSub }
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 0
-                Txt { role: "label"; text: "Retour sans voix" }
-                Txt {
-                    Layout.fillWidth: true
-                    role: "caption"
-                    wrapMode: Text.WordWrap
-                    text: "Le casque ne laisse passer que les bruits secs : clavier, souris. Ta voix, ton souffle et les bruits de bouche sont coupés, et il se tait pendant que tu parles. Tes appels ne changent pas."
-                }
-            }
-            Toggle {
-                checked: root.voiceFx.keysOnly === true
-                disabled: !Sono.running || Sono.outdated
-                onToggled: value => Sono.send({ cmd: "mic.keysOnly", on: value })
-            }
-        }
-
-        Control {
-            Layout.fillWidth: true
-            visible: root.voiceFx.keysOnly === true
-            label: "Sévérité"
-            key: "voice.keysDuck"
-            off: Sono.outdated
-            value: root.voiceFx.keysDuck === undefined ? 0.9 : root.voiceFx.keysDuck
-            text: Math.round(value * 100) + " %"
-        }
-
-        // Même réglage que « Retour » plus bas, mis ici pour l'avoir sous la main.
-        Control {
-            Layout.fillWidth: true
-            visible: root.mic.monitor === true
-            label: "Volume du retour"
-            key: "mix.monitor"
-            from: -60
-            to: 24
-            off: Sono.outdated
-            value: root.mix.monitor || 0
-            text: root.dbText(value)
-        }
-
-        GridLayout {
-            Layout.fillWidth: true
-            columns: 2
-            columnSpacing: 24
-            Control { label: "Réverb voix"; key: "voice.reverb"; off: Sono.outdated; value: root.voiceFx.reverb || 0; text: Math.round(value * 100) + " %"; Layout.preferredWidth: 1 }
-            Control { label: "Écho voix"; key: "voice.echo"; off: Sono.outdated; value: root.voiceFx.echo || 0; text: Math.round(value * 100) + " %"; Layout.preferredWidth: 1 }
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 10
-            Icon { name: "groups"; size: 18; color: root.voiceFx.toApps === true ? Theme.accent : Theme.textSub }
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 0
-                Txt { role: "label"; text: "Les autres entendent les effets" }
-                Txt {
-                    Layout.fillWidth: true
-                    role: "caption"
-                    wrapMode: Text.WordWrap
-                    text: "Ambiance, table et écho partent sur « VoxMix Micro », jamais ta musique. Sur Discord, coupe la suppression de bruit, sinon elle efface la réverbération."
-                }
-            }
-            Toggle {
-                checked: root.voiceFx.toApps === true
-                disabled: !Sono.running || Sono.outdated
-                onToggled: value => Sono.send({ cmd: "voice.toApps", on: value })
-            }
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 10
-            Icon { name: "graphic_eq"; size: 18; color: Sono.systemWide ? Theme.accent : Theme.textSub }
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 0
-                Txt { role: "label"; text: "Tout le son du PC" }
-                Txt { role: "caption"; text: "Musique, navigateur, jeux et voix Discord passent dans la sono. Les autres n'entendent rien de plus." }
-            }
-            Toggle {
-                checked: Sono.systemWide
-                disabled: !Sono.on
-                onToggled: value => Sono.setSystemWide(value)
-            }
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 10
-            Icon { name: "sensors"; size: 18; color: root.stream.voice === true || root.stream.apps === true ? Theme.accent : Theme.textSub }
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 0
-                Txt { role: "label"; text: "Stream" }
-                Txt {
-                    Layout.fillWidth: true
-                    role: "caption"
-                    wrapMode: Text.WordWrap
-                    text: "Dans OBS, ajoute « VoxMix Stream » comme source audio. Le son du PC comprend les voix de Discord."
-                }
-            }
-            Txt { role: "label"; color: Theme.textSub; text: "Ma voix" }
-            Toggle {
-                checked: root.stream.voice === true
-                disabled: !Sono.running || Sono.outdated
-                onToggled: value => Sono.send({ cmd: "stream.route", source: "voice", on: value })
-            }
-            Txt { role: "label"; color: Theme.textSub; text: "Son du PC" }
-            Toggle {
-                checked: root.stream.apps === true
-                disabled: !Sono.running || Sono.outdated
-                onToggled: value => Sono.send({ cmd: "stream.route", source: "apps", on: value })
-            }
-        }
-        Control { label: "Stream"; key: "stream.level"; from: -60; to: 12; off: Sono.outdated; value: root.stream.level || 0; text: root.dbText(value) }
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 10
-            Txt { Layout.alignment: Qt.AlignTop; Layout.topMargin: 6; role: "label"; color: Theme.textSub; text: "Ambiance" }
-            Flow {
-                Layout.fillWidth: true
-                spacing: 6
-                Repeater {
-                    model: Sono.scenes
-                    Button {
-                        required property string modelData
-                        height_: 28
-                        text: modelData
-                        variant: Sono.scene === modelData ? "primary" : "secondary"
-                        disabled: !Sono.running
-                        onClicked: Sono.setScene(modelData)
-                    }
-                }
-            }
-        }
-
-        Divider { Layout.fillWidth: true }
-
-        GridLayout {
-            Layout.fillWidth: true
-            columns: 2
-            columnSpacing: 24
-            rowSpacing: 8
-            // Le retour ne change que le casque : les applis gardent le niveau du micro.
-            Control { label: "Retour"; key: "mix.monitor"; from: -60; to: 24; off: Sono.outdated; value: root.mix.monitor || 0; text: root.dbText(value); Layout.preferredWidth: 1 }
-            Control { label: "Son du PC"; key: "mix.apps"; from: -60; to: 12; value: root.mix.apps || 0; text: root.dbText(value); Layout.preferredWidth: 1 }
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.preferredWidth: 1
-                spacing: 10
-                Toggle {
-                    checked: root.talkover.enabled === true
-                    disabled: !Sono.running
-                    onToggled: value => Sono.send({ cmd: "talkover", on: value })
-                }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 0
-                    Txt { role: "label"; text: "Baisser le son quand je parle" }
-                    Txt {
-                        role: "caption"
-                        color: (root.st.talkoverDb || 0) < -1 ? Theme.accent : Theme.textFaint
-                        text: (root.st.talkoverDb || 0) < -1 ? "Son baissé de " + Math.round(-root.st.talkoverDb) + " dB" : "Comme un DJ qui prend le micro"
-                    }
-                }
-            }
-            Control {
-                label: "Baisse"; key: "talkover.amount"; from: -40; to: 0
-                value: root.talkover.amount_db === undefined ? -12 : root.talkover.amount_db
-                text: root.dbText(value)
-                Layout.preferredWidth: 1
-            }
-        }
-
-        Divider { Layout.fillWidth: true }
-
-        GridLayout {
-            Layout.fillWidth: true
-            columns: 2
-            columnSpacing: 24
-            rowSpacing: 8
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.preferredWidth: 1
-                Layout.alignment: Qt.AlignTop
-                spacing: 8
-                Txt { role: "overline"; text: "Table" }
-                Control {
-                    label: "Filtre"; key: "deck.filter"; from: -1; to: 1
-                    value: root.deck.filter || 0
-                    text: value < -0.02 ? "étouffé" : (value > 0.02 ? "aigu" : "ouvert")
-                }
-                Control { label: "Graves"; key: "deck.low"; from: -48; to: 12; value: root.deck.low_db || 0; text: root.dbText(value) }
-                Control { label: "Médiums"; key: "deck.mid"; from: -48; to: 12; value: root.deck.mid_db || 0; text: root.dbText(value) }
-                Control { label: "Aigus"; key: "deck.high"; from: -48; to: 12; value: root.deck.high_db || 0; text: root.dbText(value) }
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 6
-                    Txt { Layout.preferredWidth: 76; role: "label"; color: Theme.textSub; text: "Kill" }
-                    Kill { band: "low"; text: "Graves" }
-                    Kill { band: "mid"; text: "Médiums" }
-                    Kill { band: "high"; text: "Aigus" }
-                }
-                Button {
-                    Layout.fillWidth: true
-                    height_: 28
-                    variant: "ghost"
-                    icon: "restart_alt"
-                    text: "Remettre la table à zéro"
-                    disabled: !Sono.running
-                    onClicked: Sono.send({ cmd: "deck.reset" })
-                }
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.preferredWidth: 1
-                Layout.alignment: Qt.AlignTop
-                spacing: 8
-                Txt { role: "overline"; text: "Salle et sono" }
-                Control { label: "Taille"; key: "club.room"; value: root.club.room || 0; text: Math.round(value * 100) + " %" }
-                Control { label: "Réverb"; key: "club.mix"; value: root.club.mix || 0; text: Math.round(value * 100) + " %" }
-                Control { label: "Caissons"; key: "club.bass"; to: 24; value: root.club.bass_db || 0; text: root.dbText(value) }
-                Control { label: "Saturation"; key: "club.drive"; to: 36; value: root.club.drive_db || 0; text: root.dbText(value) }
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.preferredWidth: 1
-                Layout.alignment: Qt.AlignTop
-                spacing: 8
-                Txt { role: "overline"; text: "Écho" }
-                Control { label: "Niveau"; key: "echo.mix"; value: root.echo.mix || 0; text: Math.round(value * 100) + " %" }
-                Control { label: "Répétitions"; key: "echo.feedback"; to: 0.95; value: root.echo.feedback || 0; text: Math.round(value * 100) + " %" }
-                Control { label: "Temps"; key: "echo.time"; from: 10; to: 2000; value: root.echo.time_ms || 375; text: Math.round(value) + " ms" }
-                Button {
-                    Layout.fillWidth: true
-                    height_: 28
-                    variant: "secondary"
-                    icon: "touch_app"
-                    text: Sono.bpm > 0 ? "TAP · " + Math.round(Sono.bpm) + " BPM" : "TAP : tape le tempo"
-                    disabled: !Sono.running
-                    onClicked: Sono.tap()
-                }
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.preferredWidth: 1
-                Layout.alignment: Qt.AlignTop
-                spacing: 8
-                Txt { role: "overline"; text: "Puissance" }
-                Control { label: "Volume"; key: "limiter.volume"; to: 24; value: root.limiter.input_gain_db || 0; text: root.dbText(value) }
-                Control { label: "Protection"; key: "limiter.protection"; from: -24; to: -1; value: root.limiter.ceiling_db === undefined ? -6 : root.limiter.ceiling_db; text: root.dbText(value) }
-                LevelBar { peak: root.st.peak ? root.st.peak[0] : 0 }
-                LevelBar { peak: root.st.peak ? root.st.peak[1] : 0 }
-                Txt {
-                    Layout.fillWidth: true
-                    role: "caption"
-                    color: (root.st.reduction || 0) < -12 ? Theme.warning : Theme.textFaint
-                    wrapMode: Text.WordWrap
-                    text: (root.st.reduction || 0) < -12 ? "Tu pousses fort : le limiteur retient le son." : "Les pics s'arrêtent au niveau de « Protection »."
-                }
-            }
-        }
+            panel: root
         }
 
         // ---------- onglet Micro ----------
@@ -607,6 +289,95 @@ FocusScope {
                     text: Sono.calibResult
                 }
 
+                // Son studio (moteur v21) : l'assistant mesure la pièce et la voix, puis bâtit la chaîne
+                // pour ce micro ; le style se change ensuite sans refaire la mesure.
+                ColumnLayout {
+                    visible: (root.st.version || 0) >= 21
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Divider { Layout.fillWidth: true }
+                    Txt { role: "overline"; text: "Son studio" }
+                    // Micro reconnu (moteur v22) : son modèle ou sa famille, un conseil, et un réglage de départ.
+                    RowLayout {
+                        visible: (root.st.version || 0) >= 22 && !!root.mic.profile
+                        Layout.fillWidth: true
+                        spacing: 10
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+                            Txt {
+                                role: "label"
+                                text: root.mic.profile ? (root.mic.profile.known ? "Micro reconnu : " + root.mic.profile.name : root.mic.profile.name + " (" + root.mic.profile.family + ")") : ""
+                            }
+                            Txt { Layout.fillWidth: true; role: "caption"; wrapMode: Text.WordWrap; text: root.mic.profile ? root.mic.profile.tip : "" }
+                        }
+                        Button {
+                            visible: !root.mic.measured
+                            height_: 32
+                            variant: "secondary"
+                            icon: "tune"
+                            text: "Réglage de départ"
+                            disabled: Sono.assistPhase.length > 0
+                            onClicked: Sono.send({ cmd: "mic.profile", style: root.mic.style || (Sono.assistStyle || (root.mic.profile ? root.mic.profile.style : "") || "natural") })
+                        }
+                    }
+                    Txt {
+                        Layout.fillWidth: true
+                        role: "caption"
+                        wrapMode: Text.WordWrap
+                        text: "L'analyse écoute 3 s de silence puis 8 s de ta voix, et règle gain, réduction de bruit, égaliseur et compression pour ce micro. Le style se change ensuite d'un clic."
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        Txt { role: "label"; color: Theme.textSub; text: "Style" }
+                        Segmented {
+                            Layout.fillWidth: true
+                            compact: true
+                            model: root.mic.styles || []
+                            current: root.mic.style || (Sono.assistStyle || (root.mic.profile ? root.mic.profile.style : "") || "natural")
+                            onSelected: id => {
+                                Sono.assistStyle = id;
+                                if (root.mic.style)
+                                    Sono.setStyle(id);
+                            }
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Button {
+                            Layout.fillWidth: true
+                            height_: 44
+                            variant: "primary"
+                            icon: "graphic_eq"
+                            text: Sono.assistPhase === "room" ? "Silence… " + Math.ceil(Sono.assistLeft) + " s"
+                                : Sono.assistPhase === "voice" ? "Parle normalement… " + Math.ceil(Sono.assistLeft) + " s"
+                                : Sono.assistPhase === "busy" ? "Analyse…"
+                                : root.mic.measured ? "Refaire l'analyse" : "Analyser ma voix"
+                            disabled: Sono.assistPhase.length > 0
+                            onClicked: Sono.startAssist(root.mic.style || (Sono.assistStyle || (root.mic.profile ? root.mic.profile.style : "") || "natural"))
+                        }
+                        Button {
+                            visible: Sono.assistPhase === "room" || Sono.assistPhase === "voice"
+                            height_: 44
+                            variant: "secondary"
+                            icon: "close"
+                            text: "Annuler"
+                            onClicked: Sono.cancelAssist()
+                        }
+                    }
+                    Txt {
+                        visible: text.length > 0
+                        Layout.fillWidth: true
+                        role: "caption"
+                        color: Sono.assistError.length ? Theme.error : Theme.accent
+                        wrapMode: Text.WordWrap
+                        text: Sono.assistError || Sono.assistResult || root.mic.assist || ""
+                    }
+                }
+
                 Divider { Layout.fillWidth: true }
 
                 RowLayout {
@@ -630,7 +401,26 @@ FocusScope {
                     Control { label: "Gain"; key: "mic.gain"; from: -24; to: 36; value: root.mic.gain || 0; text: root.dbText(value); Layout.preferredWidth: 1 }
                     Control { label: "Seuil"; key: "mic.gate"; from: -90; to: -10; value: root.mic.gate === undefined ? -50 : root.mic.gate; text: Math.round(value) + " dB"; Layout.preferredWidth: 1 }
                     Control { label: "Anti-bruit"; key: "mic.denoise"; value: root.mic.denoise === undefined ? 1 : root.mic.denoise; text: Math.round(value * 100) + " %"; Layout.preferredWidth: 1 }
-                    Item { Layout.preferredWidth: 1; Layout.fillWidth: true }
+                    // Moteur de la réduction de bruit (version 18 du moteur) : RNNoise, ou DeepFilterNet en deux tailles.
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        spacing: 10
+                        visible: (root.st.version || 0) >= 18
+                        Txt { role: "label"; color: Theme.textSub; text: "Moteur" }
+                        Segmented {
+                            Layout.fillWidth: true
+                            compact: true
+                            model: [
+                                { id: "rnnoise", label: "Léger" },
+                                { id: "dfn", label: "IA naturel" },
+                                { id: "dfn_max", label: "IA max" }
+                            ]
+                            current: root.mic.denoiseEngine || "rnnoise"
+                            onSelected: id => Sono.set("mic.denoise.engine", ["rnnoise", "dfn", "dfn_max"].indexOf(id))
+                        }
+                    }
+                    Item { visible: (root.st.version || 0) < 18; Layout.preferredWidth: 1; Layout.fillWidth: true }
                 }
 
                 GridLayout {
@@ -640,7 +430,7 @@ FocusScope {
                     rowSpacing: 6
                     Repeater {
                         model: [
-                            { id: "denoise", label: "Réduction de bruit", hint: "Enlève ventilateur, clavier, souffle (+10 ms)" },
+                            { id: "denoise", label: "Réduction de bruit", hint: "Enlève ventilateur, clavier, souffle (+20 à 50 ms)" },
                             { id: "gate", label: "Coupure au silence", hint: "Coupe le micro sous le seuil" },
                             { id: "compressor", label: "Compresseur", hint: "Égalise les passages forts et faibles" },
                             { id: "de_esser", label: "Anti-sifflantes", hint: "Adoucit les S et les CH" }

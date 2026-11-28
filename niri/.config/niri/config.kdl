@@ -1,0 +1,487 @@
+// Config niri — partie « niri » de Tsubasa Catalyst.
+// Portable : les chemins utilisent $HOME (via sh -c).
+// This config is in the KDL format: https://kdl.dev
+// Check the wiki for a full description of the configuration:
+// https://niri-wm.github.io/niri/Configuration:-Introduction
+
+input {
+    keyboard {
+        numlock
+    }
+
+    touchpad {
+        tap
+        natural-scroll
+    }
+
+    mouse {
+        // Options souris si besoin
+    }
+
+    trackpoint {
+        // Options trackpoint si besoin
+    }
+
+    // Focus la fenêtre sous le curseur sans scroller le ruban.
+    focus-follows-mouse max-scroll-amount="0%"
+}
+
+// --- SORTIES ÉCRANS ---
+// Adapte ce fichier à tes moniteurs (niri msg outputs pour les noms).
+// Les blocs ci-dessous correspondent à ma machine (DP-2 + HDMI-A-1).
+include "outputs.kdl"
+
+layout {
+    background-color "#101417"
+    gaps 10
+    center-focused-column "never"
+    always-center-single-column
+
+    preset-column-widths {
+        proportion 0.25
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+        proportion 1.0
+    }
+
+    preset-window-heights {
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+        proportion 1.0
+    }
+
+    default-column-width { proportion 0.5; }
+
+    focus-ring {
+        width 2
+        active-gradient from="#5cffe7" to="#cba6f7" angle=135
+        inactive-color "#1a1d22"
+    }
+
+    border {
+        width 1
+        active-gradient from="#89dceb" to="#f1c5ff" angle=45
+        inactive-color "#2a3036"
+    }
+
+    shadow {
+        on
+        softness 36
+        spread 5
+        offset x=0 y=8
+        color "rgba(0, 0, 0, 0.46)"
+    }
+
+    insert-hint {
+        on
+        color "rgba(203, 166, 247, 0.35)"
+    }
+
+    tab-indicator {
+        on
+        hide-when-single-tab
+        place-within-column
+        width 6
+        gap 8
+        length total-proportion=0.4
+        position "left"
+        active-color "#cba6f7"
+        inactive-color "#313244"
+    }
+}
+
+// --- DESACTIVER LES DECORATIONS CLIENTS POUR LES BORDURES PROPRES ---
+prefer-no-csd
+
+cursor {
+    xcursor-theme "blackarch-cursor"
+    xcursor-size 24
+}
+
+// --- DEMARRAGE DES SERVICES ET COMPOSANTS ---
+spawn-at-startup "sh" "-c" "$HOME/.config/quickshell/catalyst/scripts/catalyst-session.sh"
+spawn-at-startup "sh" "-c" "$HOME/.config/dock/launch.sh"
+// swaync: Catalyst owns notifications when replaceWaybar is true
+spawn-at-startup "blueman-applet"
+spawn-at-startup "/usr/bin/netbird-ui" "--daemon-addr" "unix:///var/run/netbird/main.sock"
+spawn-at-startup "sh" "-c" "$HOME/.config/niri/scripts/wallpaper.sh restore"
+spawn-at-startup "hypridle"
+spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
+spawn-at-startup "wl-paste" "--type" "text" "--watch" "cliphist" "store"
+spawn-at-startup "wl-paste" "--type" "image" "--watch" "cliphist" "store"
+
+// --- DOSSIER ET FORMAT DES CAPTURES D'ÉCRAN ---
+screenshot-path "~/Images/Screenshots/Screenshot_%Y-%m-%d_%H-%M-%S.png"
+
+animations {
+    // Ouverture/fermeture de fenêtres fluide
+    window-open {
+        duration-ms 220
+        curve "ease-out-expo"
+    }
+    window-close {
+        duration-ms 150
+        curve "ease-out-quad"
+    }
+    // Navigation de workspace rapide et nerveuse
+    workspace-switch {
+        spring damping-ratio=0.92 stiffness=780 epsilon=0.0001
+    }
+    horizontal-view-movement {
+        spring damping-ratio=0.88 stiffness=620 epsilon=0.0001
+    }
+    // Déplacement des fenêtres précis
+    window-movement {
+        spring damping-ratio=1.0 stiffness=800 epsilon=0.0001
+    }
+    window-resize {
+        spring damping-ratio=1.0 stiffness=800 epsilon=0.0001
+    }
+    config-notification-open-close {
+        spring damping-ratio=0.6 stiffness=1000 epsilon=0.001
+    }
+}
+
+window-rule {
+    geometry-corner-radius 14
+    clip-to-geometry true
+}
+
+layer-rule {
+    match namespace="waybar"
+}
+
+layer-rule {
+    match namespace="apple-dock"
+}
+
+layer-rule {
+    match namespace="swaync"
+    geometry-corner-radius 8
+    shadow {
+        on
+        softness 24
+        spread 3
+        color "#00000055"
+    }
+}
+
+layer-rule {
+    match namespace="catalyst-panel"
+    geometry-corner-radius 16
+}
+
+layer-rule {
+    match namespace="catalyst-bar"
+}
+
+layer-rule {
+    match namespace="catalyst-dock"
+}
+
+layer-rule {
+    match namespace="catalyst-atelier"
+    background-effect {
+        xray false
+        blur true
+        noise 0.04
+        saturation 0.7
+    }
+}
+
+layer-rule {
+    match namespace="catalyst-osd"
+    geometry-corner-radius 12
+}
+
+window-rule {
+    match title="^BlackArch - "
+    open-floating true
+    min-width 900
+    min-height 600
+}
+
+window-rule {
+    match app-id=r#"^org\.wezfurlong\.wezterm$"#
+    default-column-width {}
+}
+
+window-rule {
+    match app-id=r#"firefox$"# title="^Picture-in-Picture$"
+    open-floating true
+}
+
+// Captures épinglées (shot_pin.py)
+window-rule {
+    match app-id=r#"^catalyst\.shotpin$"#
+    open-floating true
+    open-focused false
+}
+
+window-rule {
+    match app-id=r#"^(blueman-manager|xdg-desktop-portal-gtk)$"#
+    open-floating true
+}
+
+// Mixer / Easy Effects : fenêtres tuilées, maximisées, plein écran avec Mod+Shift+F
+window-rule {
+    match app-id=r#"^(pavucontrol|org\.pulseaudio\.pavucontrol)$"#
+    open-maximized true
+}
+
+window-rule {
+    match app-id="^com\\.github\\.wwmm\\.easyeffects$"
+    open-maximized true
+}
+
+window-rule {
+    match title="^Open File$|Enregistrer|Save As|Ouvrir"
+    open-floating true
+}
+
+// --- PANEL CLAUDE CODE (flottant, collé à droite ; taille gérée dynamiquement par le script) ---
+window-rule {
+    match app-id="^tray-box$"
+    match title="^Zone de notification$"
+    open-floating true
+    default-floating-position x=14 y=44 relative-to="top-right"
+    min-width 300
+    max-width 420
+    geometry-corner-radius 14
+    clip-to-geometry true
+}
+
+window-rule {
+    match app-id="^claude-panel$"
+    open-floating true
+    default-floating-position x=16 y=16 relative-to="top-right"
+    geometry-corner-radius 12
+    clip-to-geometry true
+    // Glow néon cyan/purple façon Silver Wolf sur le panel focalisé
+    focus-ring {
+        active-gradient from="#7b5cff" to="#00e5d8" angle=135
+    }
+}
+
+// --- ARCHITECTURE DES RACCOURCIS CLAVIERS (BINDS) ---
+binds {
+    // Menu d'aide rapide de Niri
+    Mod+Shift+Slash { show-hotkey-overlay; }
+
+    // --- ACCÈS RAPIDES APPS & ARSENAL ---
+    Mod+Return { spawn "alacritty"; }
+    Mod+T      { spawn "alacritty"; }
+    Mod+E      { spawn "alacritty" "-e" "nvim"; }
+    Mod+Shift+E { spawn "dolphin"; }
+    Mod+D      { spawn "sh" "-c" "$HOME/.config/niri/scripts/spell-toggle.sh launcher"; }
+    Mod+Shift+D { spawn "rofi" "-show" "drun" "-theme-str" "window { width: 30%; }"; }
+    Super+Alt+L { spawn "hyprlock"; }
+
+    // Mise à jour complète CachyOS (officiel + AUR + Flatpak + Snap)
+    Mod+Ctrl+U { spawn "sh" "-c" "alacritty -e $HOME/.local/bin/cachyos-update"; }
+
+    // Panel IA : Super + A ouvre/cache le panel (opencode, claude, codex… dernière IA utilisée)
+    Mod+A { spawn "sh" "-c" "$HOME/.config/niri/scripts/claude_panel.sh"; }
+    // Super + Shift + A : choisir le dossier ET l'IA du panel
+    Mod+Shift+A { spawn "sh" "-c" "$HOME/.config/niri/scripts/claude_panel_pick.sh"; }
+    // Super + Alt + A : choisir l'image de fond du panel (navigateur d'images rofi)
+    Mod+Alt+A { spawn "sh" "-c" "$HOME/.config/niri/scripts/claude_panel_bg.sh"; }
+
+    // HUD BlackArch + menu OSINT (here.sh = bon moniteur)
+    Mod+Space  { spawn "sh" "-c" "$HOME/.config/niri/scripts/spell-toggle.sh blackarch"; }
+    Mod+Shift+X { spawn "sh" "-c" "$HOME/.config/niri/scripts/spell-toggle.sh blackarch"; }
+
+    // --- WIDGETS CATALYST (quickshell) ---
+    Mod+Y { spawn "sh" "-c" "$HOME/.config/niri/scripts/spell-toggle.sh dashboard"; }
+    Mod+N { spawn "sh" "-c" "$HOME/.config/niri/scripts/spell-toggle.sh ai"; }
+    Mod+B { spawn "sh" "-c" "$HOME/.config/niri/scripts/spell-toggle.sh vm"; }
+    Mod+S { spawn "sh" "-c" "$HOME/.config/niri/scripts/spell-toggle.sh scripts"; }
+    Mod+G { spawn "sh" "-c" "$HOME/.config/niri/scripts/spell-toggle.sh launcher"; }
+    Mod+Shift+T { spawn "sh" "-c" "$HOME/.config/niri/scripts/spell-toggle.sh chat"; }
+    Mod+Shift+B { spawn "sh" "-c" "$HOME/.config/niri/scripts/spell-toggle.sh bots"; }
+    Mod+Shift+O { spawn "sh" "-c" "$HOME/.config/niri/scripts/spell-toggle.sh ops"; }
+    Mod+Shift+K { spawn "sh" "-c" "$HOME/.config/niri/scripts/spell-toggle.sh pkgs"; }
+    Mod+Shift+Comma { spawn "sh" "-c" "$HOME/.config/niri/scripts/spell-toggle.sh atelier"; }
+
+    // --- CLIPBOARD (cliphist + rofi) ---
+    Mod+X { spawn "sh" "-c" "$HOME/.config/niri/scripts/clipboard-picker.sh"; }
+
+    // --- WALLPAPERS (awww images / mpvpaper vidéos + matugen) ---
+    Mod+Shift+W { spawn "sh" "-c" "$HOME/.config/niri/scripts/wallpaper_menu.sh"; }
+    Mod+Ctrl+Space { spawn "sh" "-c" "$HOME/.config/niri/scripts/spell-toggle.sh omarchy"; }
+    Mod+Ctrl+Shift+Space { spawn "sh" "-c" "$HOME/.config/niri/scripts/spell-toggle.sh omarchy"; }
+    Mod+Alt+T { spawn "sh" "-c" "$HOME/.config/niri/scripts/spell-toggle.sh omarchy"; }
+    Mod+Alt+W   { spawn "sh" "-c" "$HOME/.config/niri/scripts/wallpaper.sh random"; }
+
+  // --- CAPTURES D'ÉCRAN (Grim + Slurp) ---
+    // Super + Shift + S : Sélectionner une zone, sauvegarde + clipboard
+    Mod+Shift+S { spawn "sh" "-c" "$HOME/.config/niri/scripts/quick_shot.sh region"; }
+
+    // Print : Capture tout l'écran, sauvegarde + clipboard
+    Print       { spawn "sh" "-c" "$HOME/.config/niri/scripts/quick_shot.sh full"; }
+
+    // --- SYSTEM CONTROL (Waybar & Audio) ---
+    // Relance le shell Catalyst (barre Quickshell). Waybar: shell.json replaceWaybar false.
+    Mod+Alt+R { spawn "sh" "-c" "$HOME/.config/quickshell/catalyst/scripts/catalyst-session.sh restart"; }
+    Mod+Alt+D { spawn "sh" "-c" "$HOME/.config/dock/launch.sh"; }
+    Mod+P { spawn "sh" "-c" "$HOME/.config/niri/scripts/here.sh -- $HOME/.config/niri/scripts/audio-panel.sh"; }
+    Mod+Alt+P { spawn "sh" "-c" "$HOME/.config/niri/scripts/here.sh -- $HOME/.config/niri/scripts/audio-panel.sh effects"; }
+    Mod+Shift+P { spawn "sh" "-c" "$HOME/.config/niri/scripts/here.sh -- $HOME/.config/niri/scripts/audio-return.sh"; }
+
+    XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "-l" "1.5" "@DEFAULT_AUDIO_SINK@" "5%+"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-"; }
+    XF86AudioMute        allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
+    XF86AudioMicMute     allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
+
+    XF86AudioPlay        allow-when-locked=true { spawn "playerctl" "play-pause"; }
+    XF86AudioStop        allow-when-locked=true { spawn "playerctl" "stop"; }
+    XF86AudioPrev        allow-when-locked=true { spawn "playerctl" "previous"; }
+    XF86AudioNext        allow-when-locked=true { spawn "playerctl" "next"; }
+
+    XF86MonBrightnessUp   allow-when-locked=true { spawn "sh" "-c" "$HOME/.config/niri/scripts/brightness.sh up"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "sh" "-c" "$HOME/.config/niri/scripts/brightness.sh down"; }
+
+    // --- INTERFACE & MULTI-FENÊTRES ---
+    // Vue globale interactive style Mission Control (Alt + Tab ou Super + O)
+    Alt+Tab repeat=false { toggle-overview; }
+    Mod+O repeat=false   { toggle-overview; }
+
+    Mod+Q repeat=false { close-window; }
+    Mod+Shift+M { spawn "sh" "-c" "$HOME/.config/quickshell/catalyst/scripts/win-park.sh park"; }
+
+    Mod+Left  { focus-workspace-up; }
+    Mod+Right { focus-workspace-down; }
+    Mod+H     { focus-column-left; }
+    Mod+L     { focus-column-right; }
+    Mod+Shift+Left  { move-column-to-workspace-up; }
+    Mod+Shift+Right { move-column-to-workspace-down; }
+    
+    Mod+Down  { focus-window-or-workspace-down; }
+    Mod+Up    { focus-window-or-workspace-up; }
+    Mod+J     { focus-window-or-workspace-down; }
+    Mod+K     { focus-window-or-workspace-up; }
+
+    // Déplacement des fenêtres sur le ruban (Super + Ctrl + Touche)
+    Mod+Ctrl+Left  { move-column-left; }
+    Mod+Ctrl+Right { move-column-right; }
+    Mod+Ctrl+H     { move-column-left; }
+    Mod+Ctrl+L     { move-column-right; }
+
+    // Pages (groupes de colonnes qui remplissent l'écran) — scripts/page.py
+    Mod+Tab         { spawn "sh" "-c" "$HOME/.config/niri/scripts/page.py next"; }
+    Mod+Shift+Tab   { spawn "sh" "-c" "$HOME/.config/niri/scripts/page.py prev"; }
+    Mod+Shift+L     { spawn "sh" "-c" "$HOME/.config/niri/scripts/page.py move-next"; }
+    Mod+Shift+H     { spawn "sh" "-c" "$HOME/.config/niri/scripts/page.py move-prev"; }
+    Mod+Ctrl+N      { spawn "sh" "-c" "$HOME/.config/niri/scripts/page.py normalize"; }
+    
+    Mod+Ctrl+Down  { move-window-to-workspace-down; }
+    Mod+Ctrl+Up    { move-window-to-workspace-up; }
+    Mod+Ctrl+J     { move-window-to-workspace-down; }
+    Mod+Ctrl+K     { move-window-to-workspace-up; }
+
+    Mod+Home { focus-column-first; }
+    Mod+End  { focus-column-last; }
+
+    Mod+Alt+Left  { focus-monitor-left; }
+    Mod+Alt+Right { focus-monitor-right; }
+    Mod+Alt+H     { focus-monitor-left; }
+    Mod+Alt+L     { focus-monitor-right; }
+    Mod+Alt+Shift+Left  { move-column-to-monitor-left; }
+    Mod+Alt+Shift+Right { move-column-to-monitor-right; }
+    Mod+Alt+Shift+H     { move-column-to-monitor-left; }
+    Mod+Alt+Shift+L     { move-column-to-monitor-right; }
+    Mod+Alt+Ctrl+Left  { move-workspace-to-monitor-left; }
+    Mod+Alt+Ctrl+Right { move-workspace-to-monitor-right; }
+
+    // --- WORKSPACES DYNAMIQUES ---
+    Mod+Page_Down      { focus-workspace-down; }
+    Mod+Page_Up        { focus-workspace-up; }
+    Mod+U              { focus-workspace-down; }
+    Mod+I              { focus-workspace-up; }
+    
+    Mod+Shift+Page_Down { move-workspace-down; }
+    Mod+Shift+Page_Up   { move-workspace-up; }
+    Mod+Shift+U         { move-workspace-down; }
+    Mod+Shift+I         { move-workspace-up; }
+
+    Mod+Shift+N { spawn "sh" "-c" "$HOME/.config/niri/scripts/ws.sh add"; }
+
+    // Navigation rapide via les chiffres (Espaces 1 à 9)
+    Mod+1 { focus-workspace 1; }
+    Mod+2 { focus-workspace 2; }
+    Mod+3 { focus-workspace 3; }
+    Mod+4 { focus-workspace 4; }
+    Mod+5 { focus-workspace 5; }
+    Mod+6 { focus-workspace 6; }
+    Mod+7 { focus-workspace 7; }
+    Mod+8 { focus-workspace 8; }
+    Mod+9 { focus-workspace 9; }
+
+    Mod+Ctrl+1 { move-column-to-workspace 1; }
+    Mod+Ctrl+2 { move-column-to-workspace 2; }
+    Mod+Ctrl+3 { move-column-to-workspace 3; }
+    Mod+Ctrl+4 { move-column-to-workspace 4; }
+    Mod+Ctrl+5 { move-column-to-workspace 5; }
+    Mod+Ctrl+6 { move-column-to-workspace 6; }
+    Mod+Ctrl+7 { move-column-to-workspace 7; }
+    Mod+Ctrl+8 { move-column-to-workspace 8; }
+    Mod+Ctrl+9 { move-column-to-workspace 9; }
+
+    // --- AJUSTEMENT GÉOMÉTRIE ET LAYOUT ---
+    Mod+BracketLeft  { consume-or-expel-window-left; }
+    Mod+BracketRight { consume-or-expel-window-right; }
+    Mod+Comma        { consume-window-into-column; }
+    Mod+Period       { expel-window-from-column; }
+
+    // Gérer la taille des colonnes (Super+R / Super+Shift+R pour le sens inverse)
+    Mod+R       { switch-preset-column-width; }
+    Mod+Shift+R { switch-preset-column-width-back; }
+    Mod+Ctrl+R       { switch-preset-window-height; }
+    Mod+Ctrl+Shift+R { switch-preset-window-height-back; }
+
+    // Largeurs rapides : 1/4, 1/2, 3/4, plein
+    Mod+Alt+1 { set-column-width "25%"; }
+    Mod+Alt+2 { set-column-width "50%"; }
+    Mod+Alt+3 { set-column-width "75%"; }
+    Mod+Alt+4 { set-column-width "100%"; }
+
+    // Sono VoxMix : rappeler les moments 1 à 4 (panneau Sono › Moments)
+    Mod+Ctrl+Alt+1 hotkey-overlay-title="Sono : moment 1" { spawn "sh" "-c" "$HOME/.config/quickshell/catalyst/scripts/sono-moment.py 1"; }
+    Mod+Ctrl+Alt+2 hotkey-overlay-title="Sono : moment 2" { spawn "sh" "-c" "$HOME/.config/quickshell/catalyst/scripts/sono-moment.py 2"; }
+    Mod+Ctrl+Alt+3 hotkey-overlay-title="Sono : moment 3" { spawn "sh" "-c" "$HOME/.config/quickshell/catalyst/scripts/sono-moment.py 3"; }
+    Mod+Ctrl+Alt+4 hotkey-overlay-title="Sono : moment 4" { spawn "sh" "-c" "$HOME/.config/quickshell/catalyst/scripts/sono-moment.py 4"; }
+    Mod+Z       { set-column-width "50%"; }
+    Mod+Shift+Z { reset-window-height; }
+
+    // Plein écran et Maximisation
+    Mod+F       { maximize-column; }
+    Mod+Shift+F { fullscreen-window; }
+    Mod+M       { maximize-window-to-edges; }
+    Mod+C       { center-column; }
+
+    // Redimensionnement précis (-10% / +10%)
+    Mod+Minus { set-column-width "-10%"; }
+    Mod+Equal { set-column-width "+10%"; }
+    Mod+Shift+Minus { set-window-height "-10%"; }
+    Mod+Shift+Equal { set-window-height "+10%"; }
+
+    // Toggles Floating (Super + V pour détacher une fenêtre du ruban)
+    Mod+V       { toggle-window-floating; }
+    Mod+Shift+V { switch-focus-between-floating-and-tiling; }
+    Mod+W       { toggle-column-tabbed-display; }
+
+    // --- OUTILS (menus : Informatique · Design · Musique · Divers) ---
+    Mod+Shift+G { spawn "sh" "-c" "$HOME/.config/niri/scripts/tools_menu.sh"; }
+    Mod+Alt+S   { spawn "sh" "-c" "$HOME/.config/niri/scripts/shot_menu.sh"; }
+    Mod+Alt+C   { spawn "sh" "-c" "$HOME/.config/niri/scripts/color_pick.sh"; }
+    Mod+Alt+M   { spawn "sh" "-c" "$HOME/.config/niri/scripts/music_menu.sh"; }
+    Mod+Shift+Y { spawn "sh" "-c" "$HOME/.config/niri/scripts/translate_sel.sh"; }
+
+    // --- SORTIE ET SÉCURITÉ ---
+    Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
+    Mod+Shift+Q { quit; }
+    Ctrl+Alt+Delete { quit; }
+    // Mod+Shift+P is audio-return (app stream restore). DPMS: Identity.dash("dpms") / Atelier.
+}

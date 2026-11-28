@@ -48,7 +48,8 @@ Singleton {
         { type: "cava", label: "Visualiseur audio", glyph: "󰝚", icon: "graphic_eq", w: 360, h: 180 },
         { type: "net", label: "Réseau", glyph: "󰤨", icon: "network_check", w: 320, h: 180 },
         { type: "gpu", label: "GPU", glyph: "󰢮", icon: "developer_board", w: 360, h: 200 },
-        { type: "image", label: "Image", glyph: "󰋩", icon: "image", w: 300, h: 300 }
+        { type: "image", label: "Image", glyph: "󰋩", icon: "image", w: 300, h: 300 },
+        { type: "silverwolf", label: "Silver Wolf", glyph: "󰚩", icon: "pets", w: 240, h: 260 }
     ]
 
     function defOf(type) {

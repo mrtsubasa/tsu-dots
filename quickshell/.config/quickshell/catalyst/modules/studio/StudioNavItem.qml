@@ -15,7 +15,7 @@ Item {
 
     signal clicked()
 
-    implicitHeight: 40
+    implicitHeight: 36
 
     Rectangle {
         anchors.fill: parent

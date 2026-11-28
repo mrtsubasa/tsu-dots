@@ -67,7 +67,7 @@ Item {
             return "file://" + ic;
         if (ic.indexOf("://") >= 0)
             return ic;
-        return "image://icon/" + ic;
+        return Quickshell.iconPath(ic, true);
     }
 
     function lookup(id) {

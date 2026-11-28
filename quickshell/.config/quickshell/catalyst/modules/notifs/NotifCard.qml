@@ -15,6 +15,7 @@ Item {
     property var notif: null
     property bool popup: false
     property bool compact: false
+    property bool framed: false   // à l'intérieur du cadre commun des toasts
     readonly property int idx: Notifs.items.indexOf(notif)
 
     readonly property bool critical: {
@@ -27,10 +28,16 @@ Item {
     readonly property string summary: notif ? (notif.summary || "") : ""
     readonly property string body: notif ? String(notif.body || "").replace(/<img[^>]*>/g, "") : ""
     readonly property string iconSrc: Notifs.toUrl(Notifs.iconName(notif))
+    // fichier associé (capture, téléchargement…) et s'il s'agit d'une image
+    readonly property string fileSrc: Notifs.fileOf(notif)
+    readonly property bool fileImg: fileSrc.length > 0 && Notifs.isImagePath(fileSrc)
+    // image à prévisualiser : hint image de la notif, sinon le fichier image
     // image://icon//chemin = fichier local : lu directement (vraies proportions)
     readonly property string imageSrc: {
         const u = Notifs.imageUrl(notif);
-        return u.startsWith("image://icon//") ? "file://" + u.slice(13) : u;
+        if (u.length)
+            return u.startsWith("image://icon//") ? "file://" + u.slice(13) : u;
+        return root.fileImg ? "file://" + root.fileSrc : "";
     }
     readonly property var actions: Notifs.visibleActions(notif).filter(a => (a.text || "").length > 0 && (a.identifier || "").toLowerCase() !== "default")
 
@@ -78,10 +85,16 @@ Item {
         anchors.right: parent.right
         implicitHeight: col.implicitHeight + 26
         level: root.popup ? 2 : 3
-        glass: root.popup
+        glass: root.popup && !root.framed
+        // dans le cadre commun : carte transparente (fond assuré par le cadre),
+        // teintée au survol / si critique
+        fillAlpha: root.framed ? 0 : (glass ? Theme.glassAlpha : 1)
+        outlined: !root.framed
+        highlight: !root.framed
         radius: Tokens.rLg
-        shadow: root.popup
-        tint: root.critical ? Qt.alpha(Theme.error, 0.07) : "transparent"
+        shadow: root.popup && !root.framed
+        tint: root.critical ? Qt.alpha(Theme.error, 0.07)
+            : (root.framed && hover.hovered ? Qt.alpha(Theme.text, 0.05) : "transparent")
         borderColor: root.critical ? Qt.alpha(Theme.error, 0.45) : (hover.hovered ? Theme.borderStrong : Theme.border)
 
         StateLayer {
@@ -140,13 +153,15 @@ Item {
                             anchors.centerIn: parent
                             implicitSize: 24
                             source: root.iconSrc
-                            visible: root.iconSrc.length > 0 && status === Image.Ready
+                            // si l'icône EST le fichier image affiché en vignette,
+                            // on ne la répète pas ici : on met le symbole de repli
+                            visible: root.iconSrc.length > 0 && status === Image.Ready && !root.fileImg
                         }
-                        Txt {
+                        Icon {
                             anchors.centerIn: parent
                             visible: !appIcon.visible
-                            role: "heading"
-                            text: root.critical ? "!" : root.appName.charAt(0).toUpperCase()
+                            name: root.critical ? "error" : Notifs.fallbackIcon(root.notif)
+                            size: 20
                             color: root.tone
                         }
                     }
@@ -245,8 +260,9 @@ Item {
                 }
             }
 
-            // aperçu large (captures d'écran, images paysage)
+            // aperçu large (captures d'écran, images paysage) — clic = ouvrir
             Art {
+                id: preview
                 visible: root.wide
                 Layout.fillWidth: true
                 Layout.leftMargin: 52
@@ -257,9 +273,66 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     radius: Tokens.rMd
-                    color: "transparent"
+                    color: previewTap.containsMouse ? Qt.alpha(Theme.text, 0.06) : "transparent"
                     border.width: 1
-                    border.color: Qt.alpha(Theme.text, 0.10)
+                    border.color: previewTap.containsMouse ? Qt.alpha(root.tone, 0.45) : Qt.alpha(Theme.text, 0.10)
+                }
+                StateLayer {
+                    id: previewTap
+                    anchors.fill: parent
+                    radius: Tokens.rMd
+                    visible: root.fileSrc.length > 0
+                    hoverAlpha: 0
+                    onClicked: Notifs.openPath(root.fileSrc)
+                }
+                // bouton dossier
+                Rectangle {
+                    visible: root.fileSrc.length > 0 && (hover.hovered || dirTap.containsMouse)
+                    anchors.top: parent.top
+                    anchors.right: parent.right
+                    anchors.margins: 6
+                    width: 26; height: 26; radius: 8
+                    color: Qt.alpha(Theme.s1, 0.85)
+                    border.width: 1; border.color: Theme.border
+                    Icon { anchors.centerIn: parent; name: "folder_open"; size: 15; color: Theme.textSub }
+                    StateLayer { id: dirTap; anchors.fill: parent; radius: 8; onClicked: Notifs.openDir(root.fileSrc) }
+                    Tip { target: dirTap; text: "Ouvrir le dossier"; active: dirTap.containsMouse }
+                }
+            }
+
+            // fichier non-image (téléchargement, archive, pdf…) : puce d'ouverture
+            Flow {
+                visible: root.fileSrc.length > 0 && !root.fileImg
+                Layout.fillWidth: true
+                Layout.leftMargin: 52
+                spacing: 6
+                Repeater {
+                    model: [{ i: "open_in_new", t: "Ouvrir", dir: false }, { i: "folder_open", t: "Dossier", dir: true }]
+                    Rectangle {
+                        id: fileBtn
+                        required property var modelData
+                        height: 28
+                        width: fbRow.implicitWidth + 20
+                        radius: 14
+                        color: fbTap.containsMouse ? Qt.alpha(root.tone, 0.18) : Qt.alpha(Theme.text, 0.05)
+                        border.width: 1
+                        border.color: Qt.alpha(root.tone, fbTap.containsMouse ? 0.5 : 0.22)
+                        Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+                        Row {
+                            id: fbRow
+                            anchors.centerIn: parent
+                            spacing: 6
+                            Icon { anchors.verticalCenter: parent.verticalCenter; name: fileBtn.modelData.i; size: 14; color: root.tone }
+                            Txt { anchors.verticalCenter: parent.verticalCenter; role: "label"; text: fileBtn.modelData.t; color: Theme.text }
+                        }
+                        StateLayer {
+                            id: fbTap
+                            anchors.fill: parent
+                            radius: 14
+                            hoverAlpha: 0
+                            onClicked: fileBtn.modelData.dir ? Notifs.openDir(root.fileSrc) : Notifs.openPath(root.fileSrc)
+                        }
+                    }
                 }
             }
 

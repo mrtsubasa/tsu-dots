@@ -2,9 +2,9 @@
 
 # ◆ Tsubasa Catalyst
 
-**Rice Hyprland + Quickshell, design cyber-anime, entièrement en français.**
+**Rice Hyprland / niri + Quickshell, design cyber-anime, entièrement en français.**
 
-Hyprland 0.57 (config Lua) · Quickshell · thèmes appliqués en direct · CachyOS / Arch
+Hyprland 0.57 (config Lua) · niri · Quickshell · thèmes appliqués en direct · CachyOS / Arch
 
 ![Bureau](./.data/assets/screenshots/desktop.webp)
 
@@ -64,12 +64,31 @@ Installés dans `catalyst/wallpapers/sfw/` au premier lancement, à côté de ta
 - **Fonds d'écran** — bibliothèque avec recadrage, fonds animés, et navigateur en ligne (Wallhaven…) intégré au Studio.
 - **Outils intégrés** — VPN (WireGuard/OpenVPN, ProtonVPN), machines virtuelles (libvirt), gestionnaire de paquets et dépôts, Arsenal (navigateur d'outils de sécurité BlackArch), scène caméra virtuelle, micro traité + mode visio, presse-papiers, conteneurs Podman/Docker.
 - **Hyprland 0.57 en Lua** — config modulaire dans `hyprland/.config/hypr/conf.d/*.lua`, workspaces dynamiques.
+- **niri** — config complète en KDL (`niri/.config/niri/config.kdl`), portée sur `$HOME` : binds, règles de fenêtres, animations, panneaux Catalyst. Les sorties écrans sont isolées dans `outputs.kdl` (à adapter à tes moniteurs).
 - **Terminal** — page dédiée du Studio : bannière (texte, 6 styles, couleur bleue / accent / arc-en-ciel), fastfetch, gadget à l'ouverture (Pokémon précis ou au hasard, shiny, citation, cowsay et ses personnages, bonsaï, au hasard) ; pour Alacritty, Kitty et Ghostty : police, taille, interligne, opacité, marges, curseur, historique, copie à la sélection, couleurs du terminal ou du thème du rice.
 - **Profil** — carte façon réseau social (bannière, avatar, pronoms, statut, bio, site, centres d'intérêt, liens GitHub / Discord / X / YouTube / Twitch / Instagram / Bluesky / Reddit / Steam), ouverte en cliquant sur l'avatar du centre de contrôle ; les infos restent hors du dépôt (`~/.config/catalyst/profile.json`).
 - **Polices** — police de l'interface, des titres et mono du rice (n'importe quelle police installée, avec aperçu), taille globale du texte, report vers les applis GTK.
 - **Le reste** — Neovim (lazy.nvim, LSP), Zsh + Powerlevel10k, Tmux, Kitty, Fastfetch.
 
 La doc détaillée du shell (surfaces, architecture, IPC, thèmes, rollback) est dans [`catalyst/README.md`](quickshell/.config/quickshell/catalyst/README.md).
+
+---
+
+## 🖥️ Hyprland ou niri : deux parties séparées
+
+Le dépôt contient **deux configurations complètes**, une par compositeur, et tu peux utiliser celle que tu veux (ou les deux) — elles partagent le même shell Catalyst et les mêmes scripts :
+
+| Partie | Dossier | Contenu |
+| --- | --- | --- |
+| **Hyprland** | `hyprland/` | `hyprland.conf` + modules `conf.d/*.conf` / `*.lua`, `hypridle`, `hyprlock`, UWSM |
+| **niri** | `niri/` | `config.kdl` (KDL), `outputs.kdl` (écrans), `scripts/` (menus, captures, audio…) |
+
+- La partie **Hyprland** est liée à `~/.config/hypr` + `~/.config/uwsm`.
+- La partie **niri** est liée à `~/.config/niri` (`config.kdl`, `outputs.kdl`, `scripts/`).
+- Stow installe les deux sans conflit : le shell Quickshell (`quickshell/`) est commun, seules les configs de compositeur diffèrent.
+- **niri** : adapte `niri/.config/niri/outputs.kdl` à tes écrans (`niri msg outputs` pour les noms). Un `output` pour un écran absent est simplement ignoré, donc ça fonctionne même sans le modifier.
+
+Les deux configs sont **portables** : les chemins passent par `$HOME` (via `sh -c`), il n'y a pas de `/home/<user>` en dur.
 
 ---
 
@@ -156,14 +175,14 @@ Chaque dossier à la racine est un paquet Stow lié dans `$HOME`.
 | `zsh/`, `tmux/`, `kitty/`, `alacritty/`, `ghostty/`, `fastfetch/` | terminal |
 | `theming/`, `kde/` | GTK 3/4, Qt5/6, kdeglobals |
 | `local/` | scripts perso, binaire `tsu` |
-| `niri/` | scripts appelés par les raccourcis (`~/.config/niri/scripts/` : menus rofi, fonds d'écran, captures, audio…) |
+| `niri/` | config niri complète (`config.kdl`), sorties écrans (`outputs.kdl`) + scripts (`~/.config/niri/scripts/` : menus rofi, fonds d'écran, captures, audio…) |
 | `.install/` | scripts d'installation et listes de paquets |
 | `nix/`, `flake.nix` | support NixOS / home-manager (expérimental) |
 | `.data/` | thèmes, templates matugen, tsu-cli, fonds par défaut |
 
 Les clés d'API (ex. Gelbooru) vont dans `~/.config/catalyst/secrets.env`, jamais dans le dépôt.
 
-Les réglages propres à la machine (écrans, autostart, variables, raccourcis locaux) vont dans `~/.config/hypr/local/` et ne sont pas suivis par git.
+Les réglages propres à la machine (écrans, autostart, variables, raccourcis locaux) vont dans `~/.config/hypr/local/` et ne sont pas suivis par git. Côté niri, les écrans se règlent dans `niri/.config/niri/outputs.kdl` (suivi, à adapter à ta machine).
 
 ---
 

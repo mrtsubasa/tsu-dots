@@ -16,13 +16,12 @@ Scope {
     Process {
         id: probe
         running: false
-        command: ["sh", "-c", "pidof hyprlock swaylock waylock >/dev/null 2>&1 && echo locked || echo free"]
-        stdout: SplitParser {
-            onRead: data => {
-                const want = data === "locked";
-                if (root.locked !== want)
-                    root.locked = want;
-            }
+        // pidof seul (sans shell) : code 0 = un verrou tourne
+        command: ["pidof", "-q", "hyprlock", "swaylock", "waylock"]
+        onExited: code => {
+            const want = code === 0;
+            if (root.locked !== want)
+                root.locked = want;
         }
     }
 

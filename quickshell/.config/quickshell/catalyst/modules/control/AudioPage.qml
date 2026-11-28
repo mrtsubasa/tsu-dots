@@ -84,7 +84,7 @@ ColumnLayout {
         ListItem {
             required property var modelData
             Layout.fillWidth: true
-            icon: root.isOut ? (String(modelData.name).indexOf("bluez") === 0 ? "headphones" : "speaker") : "mic"
+            icon: Audio.isVoxMixNode(modelData) ? "graphic_eq" : root.isOut ? (String(modelData.name).indexOf("bluez") === 0 ? "headphones" : "speaker") : "mic"
             title: Audio.nodeLabel(modelData)
             selected: root.current && root.current.id === modelData.id
             checked: selected

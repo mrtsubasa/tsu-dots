@@ -23,7 +23,7 @@ Singleton {
     property string _winRaw: ""
 
     // ---- Hyprland backend (double backend : niri + hyprctl) ----
-    readonly property bool hyprland: Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE").length > 0
+    readonly property bool hyprland: (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "").length > 0
     property var _hyprWs: []
     property var _hyprMons: []
     property var _hyprWins: []
@@ -483,9 +483,9 @@ Singleton {
         }
     }
 
-    // Hyprland : rafraîchissement piloté par les événements IPC (socket2),
-    // regroupés sur 40 ms. Le timer lent n'est qu'un filet de sécurité.
-    // Niri garde l'ancien polling.
+    // Rafraîchissement piloté par les événements : socket2 sous Hyprland,
+    // `niri msg event-stream` sous niri, regroupés sur 40 ms. Le timer lent
+    // n'est qu'un filet de sécurité.
     Connections {
         target: root.hyprland ? Hyprland : null
         function onRawEvent(event) {
@@ -500,8 +500,33 @@ Singleton {
         onTriggered: root.refresh()
     }
 
+    // positions/tailles (animations), clavier, overview… : rien d'affiché ici
+    readonly property var _niriIgnored: ["WindowLayoutsChanged", "KeyboardLayoutsChanged", "KeyboardLayoutSwitched", "OverviewOpenedOrClosed", "ConfigLoaded", "CastsChanged", "ScreenshotCaptured"]
+
+    Process {
+        id: niriEvents
+        running: !root.hyprland
+        command: ["niri", "msg", "--json", "event-stream"]
+        stdout: SplitParser {
+            onRead: data => {
+                const k = data.slice(2, data.indexOf('"', 2));
+                if (root._niriIgnored.indexOf(k) < 0 && !evDebounce.running)
+                    evDebounce.start();
+            }
+        }
+        // niri redémarré ou flux coupé : on se reconnecte
+        onExited: if (!root.hyprland)
+            niriRestart.start()
+    }
+
     Timer {
-        interval: root.hyprland ? 5000 : 400
+        id: niriRestart
+        interval: 1000
+        onTriggered: niriEvents.running = true
+    }
+
+    Timer {
+        interval: 5000
         running: true
         repeat: true
         triggeredOnStart: true

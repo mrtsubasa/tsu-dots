@@ -117,6 +117,17 @@ Scope {
                         maxWidth: Math.max(60, center.x - left.x - frame.leftFixed - 40 - 24)
                     }
                     Rectangle {
+                        visible: tasksItem.visible && !win.islands
+                        width: 1; height: 14; color: Theme.divider
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    BarTasks {
+                        id: tasksItem
+                        outputName: win.outputName
+                        want: BarCfg.on("tasks")
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Rectangle {
                         visible: arsenalItem.visible && !win.islands
                         width: 1; height: 14; color: Theme.divider
                         anchors.verticalCenter: parent.verticalCenter

@@ -2,8 +2,11 @@
   "output": "all",
   "height": 26,
   "opacity": 0.48,
+  "radius": -1,
+  "edge": -1,
   "style": "islands",
   "metrics": "auto",
+  "wsStyle": "numbers",
   "rightOrder": [
     "media",
     "metrics",
@@ -44,9 +47,12 @@
     "term": true,
     "profile": true,
     "mark": true,
+    "tasks": true,
+    "arsenal": true,
+    "kairos": true,
+    "sono": true,
     "metrics": true,
     "status": true,
     "tools": false
-  },
-  "wsStyle": "numbers"
+  }
 }

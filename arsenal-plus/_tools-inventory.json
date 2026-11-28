@@ -1,0 +1,84 @@
+{
+  "meta": {
+    "title": "Miahou arsenal-plus — modern tooling inventory (not cleanly covered by BlackArch)",
+    "generated": "2026-05-30",
+    "note": "Binary names, exact GitHub repos, pipx/go/cargo/git install commands, and a presence-detection command per tool. ProjectDiscovery tools prefer their official installers; versions move fast so pin with @latest or pipx for reproducibility.",
+    "signature": "made with love by Miahou"
+  },
+  "install_osint": [
+    {"name": "holehe", "binary": "holehe", "repo": "https://github.com/megadose/holehe", "install": "pipx install holehe", "detect": "command -v holehe"},
+    {"name": "maigret", "binary": "maigret", "repo": "https://github.com/soxoj/maigret", "install": "pipx install maigret", "detect": "command -v maigret"},
+    {"name": "sherlock", "binary": "sherlock", "repo": "https://github.com/sherlock-project/sherlock", "install": "pipx install sherlock-project", "detect": "command -v sherlock"},
+    {"name": "blackbird", "binary": "blackbird", "repo": "https://github.com/p1ngul1n0/blackbird", "install": "pipx install git+https://github.com/p1ngul1n0/blackbird", "detect": "command -v blackbird || ls ~/.local/pipx/venvs/blackbird"},
+    {"name": "socialscan", "binary": "socialscan", "repo": "https://github.com/iojw/socialscan", "install": "pipx install socialscan", "detect": "command -v socialscan"},
+    {"name": "toutatis", "binary": "toutatis", "repo": "https://github.com/megadose/toutatis", "install": "pipx install toutatis", "detect": "command -v toutatis"},
+    {"name": "ghunt", "binary": "ghunt", "repo": "https://github.com/mxrch/GHunt", "install": "pipx install ghunt", "detect": "command -v ghunt"},
+    {"name": "phoneinfoga", "binary": "phoneinfoga", "repo": "https://github.com/sundowndev/phoneinfoga", "install": "go install github.com/sundowndev/phoneinfoga/v2@latest", "detect": "command -v phoneinfoga"},
+    {"name": "ignorant", "binary": "ignorant", "repo": "https://github.com/megadose/ignorant", "install": "pipx install ignorant", "detect": "command -v ignorant"},
+    {"name": "masto", "binary": "masto", "repo": "https://github.com/C3n7ral051nt4g3ncy/Masto", "install": "pipx install git+https://github.com/C3n7ral051nt4g3ncy/Masto", "detect": "command -v masto"},
+    {"name": "gitfive", "binary": "gitfive", "repo": "https://github.com/mxrch/GitFive", "install": "pipx install gitfive", "detect": "command -v gitfive"},
+    {"name": "mosint", "binary": "mosint", "repo": "https://github.com/alpkeskin/mosint", "install": "go install github.com/alpkeskin/mosint/v3/cmd/mosint@latest", "detect": "command -v mosint"},
+    {"name": "email2phonenumber", "binary": "email2phonenumber", "repo": "https://github.com/martinvigo/email2phonenumber", "install": "git clone https://github.com/martinvigo/email2phonenumber && pip install -r email2phonenumber/requirements.txt", "detect": "ls email2phonenumber/email2phonenumber.py"}
+  ],
+  "install_recon": [
+    {"name": "subfinder", "binary": "subfinder", "repo": "https://github.com/projectdiscovery/subfinder", "install": "go install github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest", "detect": "command -v subfinder"},
+    {"name": "dnsx", "binary": "dnsx", "repo": "https://github.com/projectdiscovery/dnsx", "install": "go install github.com/projectdiscovery/dnsx/cmd/dnsx@latest", "detect": "command -v dnsx"},
+    {"name": "naabu", "binary": "naabu", "repo": "https://github.com/projectdiscovery/naabu", "install": "go install github.com/projectdiscovery/naabu/v2/cmd/naabu@latest", "detect": "command -v naabu"},
+    {"name": "httpx", "binary": "httpx", "repo": "https://github.com/projectdiscovery/httpx", "install": "go install github.com/projectdiscovery/httpx/cmd/httpx@latest", "detect": "command -v httpx && httpx -version 2>&1 | grep -qi projectdiscovery; echo note:conflicts-with-python-httpx"},
+    {"name": "katana", "binary": "katana", "repo": "https://github.com/projectdiscovery/katana", "install": "go install github.com/projectdiscovery/katana/cmd/katana@latest", "detect": "command -v katana"},
+    {"name": "uncover", "binary": "uncover", "repo": "https://github.com/projectdiscovery/uncover", "install": "go install github.com/projectdiscovery/uncover/cmd/uncover@latest", "detect": "command -v uncover"},
+    {"name": "asnmap", "binary": "asnmap", "repo": "https://github.com/projectdiscovery/asnmap", "install": "go install github.com/projectdiscovery/asnmap/cmd/asnmap@latest", "detect": "command -v asnmap"},
+    {"name": "cdncheck", "binary": "cdncheck", "repo": "https://github.com/projectdiscovery/cdncheck", "install": "go install github.com/projectdiscovery/cdncheck/cmd/cdncheck@latest", "detect": "command -v cdncheck"},
+    {"name": "tlsx", "binary": "tlsx", "repo": "https://github.com/projectdiscovery/tlsx", "install": "go install github.com/projectdiscovery/tlsx/cmd/tlsx@latest", "detect": "command -v tlsx"},
+    {"name": "mapcidr", "binary": "mapcidr", "repo": "https://github.com/projectdiscovery/mapcidr", "install": "go install github.com/projectdiscovery/mapcidr/cmd/mapcidr@latest", "detect": "command -v mapcidr"},
+    {"name": "shuffledns", "binary": "shuffledns", "repo": "https://github.com/projectdiscovery/shuffledns", "install": "go install github.com/projectdiscovery/shuffledns/cmd/shuffledns@latest", "detect": "command -v shuffledns"},
+    {"name": "puredns", "binary": "puredns", "repo": "https://github.com/d3mondev/puredns", "install": "go install github.com/d3mondev/puredns/v2@latest", "detect": "command -v puredns"},
+    {"name": "gau", "binary": "gau", "repo": "https://github.com/lc/gau", "install": "go install github.com/lc/gau/v2/cmd/gau@latest", "detect": "command -v gau"},
+    {"name": "waybackurls", "binary": "waybackurls", "repo": "https://github.com/tomnomnom/waybackurls", "install": "go install github.com/tomnomnom/waybackurls@latest", "detect": "command -v waybackurls"},
+    {"name": "hakrawler", "binary": "hakrawler", "repo": "https://github.com/hakluke/hakrawler", "install": "go install github.com/hakluke/hakrawler@latest", "detect": "command -v hakrawler"},
+    {"name": "massdns", "binary": "massdns", "repo": "https://github.com/blechschmidt/massdns", "install": "git clone https://github.com/blechschmidt/massdns && make -C massdns && sudo cp massdns/bin/massdns /usr/local/bin/", "detect": "command -v massdns"},
+    {"name": "amass", "binary": "amass", "repo": "https://github.com/owasp-amass/amass", "install": "go install -v github.com/owasp-amass/amass/v4/...@master", "detect": "command -v amass"},
+    {"name": "assetfinder", "binary": "assetfinder", "repo": "https://github.com/tomnomnom/assetfinder", "install": "go install github.com/tomnomnom/assetfinder@latest", "detect": "command -v assetfinder"}
+  ],
+  "install_web": [
+    {"name": "feroxbuster", "binary": "feroxbuster", "repo": "https://github.com/epi052/feroxbuster", "install": "cargo install feroxbuster", "detect": "command -v feroxbuster"},
+    {"name": "ffuf", "binary": "ffuf", "repo": "https://github.com/ffuf/ffuf", "install": "go install github.com/ffuf/ffuf/v2@latest", "detect": "command -v ffuf"},
+    {"name": "gobuster", "binary": "gobuster", "repo": "https://github.com/OJ/gobuster", "install": "go install github.com/OJ/gobuster/v3@latest", "detect": "command -v gobuster"},
+    {"name": "dalfox", "binary": "dalfox", "repo": "https://github.com/hahwul/dalfox", "install": "go install github.com/hahwul/dalfox/v2@latest", "detect": "command -v dalfox"},
+    {"name": "nuclei", "binary": "nuclei", "repo": "https://github.com/projectdiscovery/nuclei", "install": "go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest", "detect": "command -v nuclei"},
+    {"name": "arjun", "binary": "arjun", "repo": "https://github.com/s0md3v/Arjun", "install": "pipx install arjun", "detect": "command -v arjun"},
+    {"name": "paramspider", "binary": "paramspider", "repo": "https://github.com/devanshbatham/ParamSpider", "install": "pipx install git+https://github.com/devanshbatham/ParamSpider", "detect": "command -v paramspider"},
+    {"name": "gf", "binary": "gf", "repo": "https://github.com/tomnomnom/gf", "install": "go install github.com/tomnomnom/gf@latest", "detect": "command -v gf"},
+    {"name": "kxss", "binary": "kxss", "repo": "https://github.com/Emoe/kxss", "install": "go install github.com/Emoe/kxss@latest", "detect": "command -v kxss"},
+    {"name": "qsreplace", "binary": "qsreplace", "repo": "https://github.com/tomnomnom/qsreplace", "install": "go install github.com/tomnomnom/qsreplace@latest", "detect": "command -v qsreplace"},
+    {"name": "wafw00f", "binary": "wafw00f", "repo": "https://github.com/EnableSecurity/wafw00f", "install": "pipx install wafw00f", "detect": "command -v wafw00f"},
+    {"name": "nikto", "binary": "nikto", "repo": "https://github.com/sullo/nikto", "install": "git clone https://github.com/sullo/nikto && ln -sf $(pwd)/nikto/program/nikto.pl /usr/local/bin/nikto", "detect": "command -v nikto"}
+  ],
+  "install_cloud_csint": [
+    {"name": "cloud_enum", "binary": "cloud_enum", "repo": "https://github.com/initstring/cloud_enum", "install": "pipx install git+https://github.com/initstring/cloud_enum", "detect": "command -v cloud_enum"},
+    {"name": "s3scanner", "binary": "s3scanner", "repo": "https://github.com/sa7mon/S3Scanner", "install": "go install github.com/sa7mon/s3scanner@latest", "detect": "command -v s3scanner"},
+    {"name": "scoutsuite", "binary": "scout", "repo": "https://github.com/nccgroup/ScoutSuite", "install": "pipx install scoutsuite", "detect": "command -v scout"},
+    {"name": "prowler", "binary": "prowler", "repo": "https://github.com/prowler-cloud/prowler", "install": "pipx install prowler", "detect": "command -v prowler"},
+    {"name": "trufflehog", "binary": "trufflehog", "repo": "https://github.com/trufflesecurity/trufflehog", "install": "go install github.com/trufflesecurity/trufflehog/v3@latest", "detect": "command -v trufflehog"},
+    {"name": "gitleaks", "binary": "gitleaks", "repo": "https://github.com/gitleaks/gitleaks", "install": "go install github.com/gitleaks/gitleaks/v8@latest", "detect": "command -v gitleaks"},
+    {"name": "cariddi", "binary": "cariddi", "repo": "https://github.com/edoardottt/cariddi", "install": "go install github.com/edoardottt/cariddi/cmd/cariddi@latest", "detect": "command -v cariddi"},
+    {"name": "github-subdomains", "binary": "github-subdomains", "repo": "https://github.com/gwen001/github-subdomains", "install": "go install github.com/gwen001/github-subdomains@latest", "detect": "command -v github-subdomains"},
+    {"name": "gitdorker", "binary": "GitDorker", "repo": "https://github.com/obheda12/GitDorker", "install": "git clone https://github.com/obheda12/GitDorker && pip install -r GitDorker/requirements.txt", "detect": "ls GitDorker/GitDorker.py"},
+    {"name": "h8mail", "binary": "h8mail", "repo": "https://github.com/khast3x/h8mail", "install": "pipx install h8mail", "detect": "command -v h8mail"}
+  ],
+  "install_ad": [
+    {"name": "netexec", "binary": "nxc", "repo": "https://github.com/Pennyw0rth/NetExec", "install": "pipx install git+https://github.com/Pennyw0rth/NetExec", "detect": "command -v nxc || command -v netexec"},
+    {"name": "bloodhound-python", "binary": "bloodhound-python", "repo": "https://github.com/dirkjanm/BloodHound.py", "install": "pipx install bloodhound", "detect": "command -v bloodhound-python"},
+    {"name": "certipy", "binary": "certipy", "repo": "https://github.com/ly4k/Certipy", "install": "pipx install certipy-ad", "detect": "command -v certipy"},
+    {"name": "kerbrute", "binary": "kerbrute", "repo": "https://github.com/ropnop/kerbrute", "install": "go install github.com/ropnop/kerbrute@latest", "detect": "command -v kerbrute"},
+    {"name": "ldapdomaindump", "binary": "ldapdomaindump", "repo": "https://github.com/dirkjanm/ldapdomaindump", "install": "pipx install ldapdomaindump", "detect": "command -v ldapdomaindump"},
+    {"name": "impacket", "binary": "impacket-* (secretsdump.py, GetUserSPNs.py, psexec.py, ...)", "repo": "https://github.com/fortra/impacket", "install": "pipx install impacket", "detect": "command -v impacket-secretsdump || command -v secretsdump.py"}
+  ],
+  "install_mobile": [
+    {"name": "apkleaks", "binary": "apkleaks", "repo": "https://github.com/dwisiswant0/apkleaks", "install": "pipx install apkleaks", "detect": "command -v apkleaks"},
+    {"name": "mobsf", "binary": "mobsf (docker)", "repo": "https://github.com/MobSF/Mobile-Security-Framework-MobSF", "install": "docker pull opensecurity/mobile-security-framework-mobsf:latest && docker run -it --rm -p 8000:8000 opensecurity/mobile-security-framework-mobsf:latest", "detect": "docker images | grep -i mobsf"}
+  ],
+  "install_forensic": [
+    {"name": "volatility3", "binary": "vol", "repo": "https://github.com/volatilityfoundation/volatility3", "install": "pipx install volatility3", "detect": "command -v vol || command -v vol.py"}
+  ]
+}

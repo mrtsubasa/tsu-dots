@@ -192,7 +192,7 @@ show_menu() {
     echo ""
     echo -e "${CYAN}Select categories to install:${NC}"
     echo ""
-    echo "   1) core       - Hyprland, UWSM, portals, idle/lock (ESSENTIAL)"
+    echo "   1) core       - Hyprland + niri, UWSM, portals, idle/lock (ESSENTIAL)"
     echo "   2) catalyst   - Quickshell shell + its tools: awww, matugen, rofi... (ESSENTIAL)"
     echo "   3) terminal   - Alacritty, Ghostty, Kitty, Zsh, Tmux, Fastfetch"
     echo "   4) editor     - Neovim + development tools"

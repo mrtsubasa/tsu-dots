@@ -155,7 +155,7 @@ Singleton {
 
     // réseau protégé inconnu : la saisie du mot de passe reste à nmcli
     function askConnect(ssid) {
-        Quickshell.execDetached(["alacritty", "-e", "nmcli", "--ask", "dev", "wifi", "connect", String(ssid)]);
+        Launch.app(["alacritty", "-e", "nmcli", "--ask", "dev", "wifi", "connect", String(ssid)]);
     }
 
     Timer {

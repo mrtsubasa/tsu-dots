@@ -125,7 +125,7 @@ ColumnLayout {
         text: root.current.label
         actionText: root.current.exec ? "Ouvrir " + root.current.label : ""
         actionIcon: root.current.exec ? "open_in_new" : ""
-        onAction: Quickshell.execDetached([root.current.exec])
+        onAction: Launch.app([root.current.exec])
     }
 
     Loader {

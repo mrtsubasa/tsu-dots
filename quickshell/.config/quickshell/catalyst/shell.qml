@@ -1,4 +1,5 @@
 //@ pragma Env QS_NO_RELOAD_POPUP=1
+//@ pragma IconTheme Catalyst
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell

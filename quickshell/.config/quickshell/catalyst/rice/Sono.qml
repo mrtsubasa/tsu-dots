@@ -112,6 +112,57 @@ Singleton {
         }
     }
 
+    // ---- assistant micro : la pièce, puis la voix, puis une chaîne faite pour ce micro ----
+    property string assistPhase: ""     // "" | room | voice | busy
+    property real assistLeft: 0
+    property string assistResult: ""
+    property string assistError: ""
+    property string assistStyle: ""      // "" = pas encore choisi : le style conseillé pour ce micro
+    readonly property int assistRoomMs: 3000
+    readonly property int assistVoiceMs: 8000
+
+    function startAssist(style) {
+        if (assistPhase.length || !running)
+            return;
+        assistStyle = style || "natural";
+        assistResult = "";
+        assistError = "";
+        assistPhase = "room";
+        assistLeft = assistRoomMs / 1000;
+        send({ cmd: "assist", phase: "room" });
+        assistTimer.interval = assistRoomMs;
+        assistTimer.restart();
+    }
+    function cancelAssist() {
+        assistTimer.stop();
+        assistPhase = "";
+        send({ cmd: "assist", phase: "cancel" });
+    }
+    function setStyle(style) { send({ cmd: "mic.style", name: style }); }
+
+    Timer {
+        id: assistTimer
+        onTriggered: {
+            if (root.assistPhase === "room") {
+                root.assistPhase = "voice";
+                root.assistLeft = root.assistVoiceMs / 1000;
+                root.send({ cmd: "assist", phase: "voice" });
+                interval = root.assistVoiceMs;
+                restart();
+            } else if (root.assistPhase === "voice") {
+                // Le moteur analyse (une seconde environ) avant de répondre.
+                root.assistPhase = "busy";
+                root.send({ cmd: "assist", phase: "finish", style: root.assistStyle });
+            }
+        }
+    }
+    Timer {
+        interval: 250
+        repeat: true
+        running: root.assistPhase === "room" || root.assistPhase === "voice"
+        onTriggered: root.assistLeft = Math.max(0, root.assistLeft - 0.25)
+    }
+
     // ---- test de voix ----
     property string voiceTest: ""       // "" | record | play
     readonly property string micScript: Quickshell.env("HOME") + "/.config/quickshell/catalyst/scripts/sono-mictest.sh"
@@ -123,6 +174,60 @@ Singleton {
         voiceTest = "record";
         const p = testC.createObject(root, { command: [micScript, "record", String(voiceTestSeconds)], next: true });
         p.running = true;
+    }
+
+    // ---- applis qui jouent du son, et dans quelle tranche de VoxMix ----
+    readonly property string routeScript: Quickshell.env("HOME") + "/.config/quickshell/catalyst/scripts/sono-route.py"
+    readonly property var appStrips: state && state.appStrips ? state.appStrips : []
+    property int appSlot: -1            // tranche réglée dans l'onglet Applis (-1 = la première)
+    property var appStreams: []
+    Process {
+        id: routeProc
+        property string buf: ""
+        command: [root.routeScript, "list"]
+        stdout: SplitParser { onRead: data => routeProc.buf += data }
+        onExited: {
+            try { root.appStreams = JSON.parse(routeProc.buf); } catch (e) {}
+            routeProc.buf = "";
+        }
+    }
+    Timer {
+        interval: 2500
+        repeat: true
+        running: root.panelOpen && root.tab === "applis"
+        triggeredOnStart: true
+        onTriggered: routeProc.running = true
+    }
+    Component {
+        id: moveC
+        Process {
+            onExited: {
+                routeProc.running = true;
+                destroy();
+            }
+        }
+    }
+    function moveApp(index, sink) {
+        const p = moveC.createObject(root, { command: [routeScript, "move", String(index), sink] });
+        p.running = true;
+    }
+
+    // ---- correction du casque : importer un ParametricEQ.txt d'AutoEQ ----
+    Process {
+        id: eqPick
+        property string buf: ""
+        command: ["zenity", "--file-selection", "--title=Profil AutoEQ (ParametricEQ.txt)", "--file-filter=AutoEQ | *.txt"]
+        stdout: SplitParser { onRead: data => eqPick.buf += data }
+        onExited: code => {
+            const path = eqPick.buf.trim();
+            eqPick.buf = "";
+            if (code === 0 && path.length)
+                root.send({ cmd: "headphone.load", path: path });
+        }
+    }
+    function importHeadphone() {
+        if (!eqPick.running)
+            eqPick.running = true;
     }
 
     // ---- applis qui écoutent un micro ----
@@ -201,7 +306,7 @@ Singleton {
             return;
         }
         starting = true;
-        Quickshell.execDetached([binary, "--headless"]);
+        Launch.app([binary, "--headless"]);
         reconnect.restart();
     }
 
@@ -225,13 +330,24 @@ Singleton {
 
     function openMixer() {
         PanelService.hide();
-        Quickshell.execDetached([binary]);
+        Launch.app([binary]);
     }
 
     function _onReply(r) {
         if (r.cmd === "state") {
             state = r;
             _collectMic();
+            return;
+        }
+        if (r.cmd === "assist") {
+            if (!r.ok) {
+                assistTimer.stop();
+                assistPhase = "";
+                assistError = r.error || "L'analyse a échoué";
+            } else if (r.phase === "done") {
+                assistPhase = "";
+                assistResult = r.summary || "";
+            }
             return;
         }
         if (r.cmd === "power" && !r.ok && _powerRetries > 0) {
@@ -288,10 +404,11 @@ Singleton {
         onTriggered: root.send({ cmd: "power", on: true })
     }
 
-    // connexion : réessai lent au repos (pour le voyant de la barre), rapide au démarrage
+    // connexion : rapide au démarrage, normal panneau ouvert, lent au repos
+    // (VoxMix éteint = juste le voyant de la barre à tenir à jour)
     Timer {
         id: reconnect
-        interval: root.starting ? 150 : 4000
+        interval: root.starting ? 150 : root.panelOpen ? 4000 : 15000
         repeat: true
         running: !sock.connected
         triggeredOnStart: true

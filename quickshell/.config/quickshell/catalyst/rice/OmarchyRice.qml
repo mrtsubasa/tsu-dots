@@ -74,7 +74,7 @@ Singleton {
         }
         if (kind === "fonts") {
             status = "Fonts: omarchy font list (CLI)";
-            Quickshell.execDetached(["alacritty", "-t", "Omarchy Fonts", "-e", "bash", "-lc", "export OMARCHY_PATH=$HOME/.local/share/omarchy; export PATH=$OMARCHY_PATH/bin:$PATH; omarchy font list; echo; echo Entrée…; read"]);
+            Launch.app(["alacritty", "-t", "Omarchy Fonts", "-e", "bash", "-lc", "export OMARCHY_PATH=$HOME/.local/share/omarchy; export PATH=$OMARCHY_PATH/bin:$PATH; omarchy font list; echo; echo Entrée…; read"]);
             return;
         }
         if (kind === "hyprland") {

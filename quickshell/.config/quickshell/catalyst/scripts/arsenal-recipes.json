@@ -1,73 +1,1364 @@
 {
-  "_doc": "Recettes Arsenal : par binaire, des presets qui ouvrent un formulaire puis lancent la commande dans un terminal. Chaque arg est un token discret (pas de shell), {cle} est remplacé par la valeur du champ. Un arg valant exactement {cle} et optionnel+vide est retiré. fields.type: text|file|dir|int|choice.",
+  "_doc": "Recettes argv pour arsenal-plus. Format: recipes[<binaire>] = liste de recettes. Chaque recette: {label, desc, argv:[tokens], fields:[{key,label,ph,req,type,default,options}]}. argv = tokens discrets; un token {cle} est remplace par la valeur du champ 'cle'. Si un champ optionnel (req:false) est vide, le token {cle} est retire integralement de l'argv. fields.type: text|file|dir|int|choice.",
   "recipes": {
-    "nmap": [
-      { "label": "Scan rapide", "desc": "Ports courants, détection de version", "argv": ["nmap", "-T4", "-sV", "-F", "{cible}"],
-        "fields": [{ "key": "cible", "label": "Cible", "ph": "IP, domaine ou plage (192.168.1.0/24)", "req": true }] },
-      { "label": "Scan complet", "desc": "Tous les ports TCP + scripts par défaut", "argv": ["nmap", "-T4", "-p-", "-sC", "-sV", "{cible}"],
-        "fields": [{ "key": "cible", "label": "Cible", "ph": "IP ou domaine", "req": true }] },
-      { "label": "Ports précis", "desc": "Liste de ports séparés par des virgules", "argv": ["nmap", "-sV", "-p", "{ports}", "{cible}"],
-        "fields": [{ "key": "cible", "label": "Cible", "ph": "IP ou domaine", "req": true }, { "key": "ports", "label": "Ports", "ph": "22,80,443", "req": true }] }
+    "sherlock": [
+      {
+        "label": "Chasse pseudo",
+        "desc": "Recherche un pseudo sur les reseaux sociaux",
+        "argv": [
+          "sherlock",
+          "{username}",
+          "--timeout",
+          "{timeout}",
+          "{csv}"
+        ],
+        "fields": [
+          {
+            "key": "username",
+            "label": "Pseudo",
+            "ph": "john_doe",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "timeout",
+            "label": "Timeout (s)",
+            "ph": "10",
+            "req": false,
+            "type": "int",
+            "default": "10"
+          },
+          {
+            "key": "csv",
+            "label": "Export CSV",
+            "req": false,
+            "type": "choice",
+            "options": [
+              "",
+              "--csv"
+            ]
+          }
+        ]
+      }
     ],
-    "ping": [
-      { "label": "Ping", "desc": "Teste si un hôte répond", "argv": ["ping", "-c", "{nombre}", "{hote}"],
-        "fields": [{ "key": "hote", "label": "Hôte", "ph": "exemple.com", "req": true }, { "key": "nombre", "label": "Paquets", "type": "int", "default": "4" }] }
+    "maigret": [
+      {
+        "label": "Profil pseudo",
+        "desc": "Collecte de comptes pour un pseudo avec rapport",
+        "argv": [
+          "maigret",
+          "{username}",
+          "--timeout",
+          "{timeout}",
+          "{report}"
+        ],
+        "fields": [
+          {
+            "key": "username",
+            "label": "Pseudo",
+            "ph": "john_doe",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "timeout",
+            "label": "Timeout (s)",
+            "ph": "10",
+            "req": false,
+            "type": "int",
+            "default": "10"
+          },
+          {
+            "key": "report",
+            "label": "Format rapport",
+            "req": false,
+            "type": "choice",
+            "options": [
+              "",
+              "--html",
+              "--pdf",
+              "--json",
+              "simple"
+            ]
+          }
+        ]
+      }
     ],
-    "dig": [
-      { "label": "Résolution DNS", "desc": "Enregistrements d'un domaine", "argv": ["dig", "{domaine}", "{type}"],
-        "fields": [{ "key": "domaine", "label": "Domaine", "ph": "exemple.com", "req": true }, { "key": "type", "label": "Type", "type": "choice", "options": ["A", "AAAA", "MX", "TXT", "NS", "CNAME", "ANY"], "default": "A" }] }
+    "holehe": [
+      {
+        "label": "Email -> comptes",
+        "desc": "Verifie sur quels sites un email est enregistre",
+        "argv": [
+          "holehe",
+          "{email}",
+          "{only_used}"
+        ],
+        "fields": [
+          {
+            "key": "email",
+            "label": "Email",
+            "ph": "cible@mail.com",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "only_used",
+            "label": "Comptes utilises seulement",
+            "req": false,
+            "type": "choice",
+            "options": [
+              "",
+              "--only-used"
+            ]
+          }
+        ]
+      }
     ],
-    "whois": [
-      { "label": "Whois", "desc": "Infos d'enregistrement d'un domaine", "argv": ["whois", "{domaine}"],
-        "fields": [{ "key": "domaine", "label": "Domaine", "ph": "exemple.com", "req": true }] }
+    "blackbird": [
+      {
+        "label": "Recherche pseudo",
+        "desc": "OSINT de comptes pour un pseudo",
+        "argv": [
+          "blackbird",
+          "--username",
+          "{username}",
+          "{permute}"
+        ],
+        "fields": [
+          {
+            "key": "username",
+            "label": "Pseudo",
+            "ph": "john_doe",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "permute",
+            "label": "Permutations",
+            "req": false,
+            "type": "choice",
+            "options": [
+              "",
+              "--permute"
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Recherche email",
+        "desc": "OSINT de comptes pour un email",
+        "argv": [
+          "blackbird",
+          "--email",
+          "{email}"
+        ],
+        "fields": [
+          {
+            "key": "email",
+            "label": "Email",
+            "ph": "cible@mail.com",
+            "req": true,
+            "type": "text"
+          }
+        ]
+      }
     ],
-    "curl": [
-      { "label": "En-têtes HTTP", "desc": "Récupère seulement les en-têtes", "argv": ["curl", "-sSILk", "{url}"],
-        "fields": [{ "key": "url", "label": "URL", "ph": "https://exemple.com", "req": true }] }
+    "socialscan": [
+      {
+        "label": "Dispo pseudo/email",
+        "desc": "Verifie disponibilite/usage d'un pseudo ou email",
+        "argv": [
+          "socialscan",
+          "{query}"
+        ],
+        "fields": [
+          {
+            "key": "query",
+            "label": "Pseudo ou email",
+            "ph": "john_doe",
+            "req": true,
+            "type": "text"
+          }
+        ]
+      }
     ],
-    "whatweb": [
-      { "label": "Empreinte web", "desc": "Technologies d'un site", "argv": ["whatweb", "-a", "3", "{url}"],
-        "fields": [{ "key": "url", "label": "URL", "ph": "https://exemple.com", "req": true }] }
+    "mosint": [
+      {
+        "label": "OSINT email",
+        "desc": "Investigation complete sur une adresse email",
+        "argv": [
+          "mosint",
+          "{email}",
+          "{output}"
+        ],
+        "fields": [
+          {
+            "key": "email",
+            "label": "Email",
+            "ph": "cible@mail.com",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "output",
+            "label": "Fichier sortie",
+            "ph": "out.json",
+            "req": false,
+            "type": "file"
+          }
+        ]
+      }
+    ],
+    "h8mail": [
+      {
+        "label": "Breach email",
+        "desc": "Recherche fuites/leaks pour un email",
+        "argv": [
+          "h8mail",
+          "-t",
+          "{email}",
+          "{chase}"
+        ],
+        "fields": [
+          {
+            "key": "email",
+            "label": "Email/cible",
+            "ph": "cible@mail.com",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "chase",
+            "label": "Chase (pivot)",
+            "req": false,
+            "type": "choice",
+            "options": [
+              "",
+              "--chase"
+            ]
+          }
+        ]
+      }
+    ],
+    "phoneinfoga": [
+      {
+        "label": "Scan numero",
+        "desc": "Reconnaissance sur un numero de telephone",
+        "argv": [
+          "phoneinfoga",
+          "scan",
+          "-n",
+          "{number}"
+        ],
+        "fields": [
+          {
+            "key": "number",
+            "label": "Numero (E.164)",
+            "ph": "+33612345678",
+            "req": true,
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "ignorant": [
+      {
+        "label": "Numero -> comptes",
+        "desc": "Verifie si un numero est lie a des comptes",
+        "argv": [
+          "ignorant",
+          "{country}",
+          "{number}"
+        ],
+        "fields": [
+          {
+            "key": "country",
+            "label": "Indicatif pays",
+            "ph": "33",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "number",
+            "label": "Numero (sans indicatif)",
+            "ph": "612345678",
+            "req": true,
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "ghunt": [
+      {
+        "label": "Email Google",
+        "desc": "OSINT sur un compte Google via email",
+        "argv": [
+          "ghunt",
+          "email",
+          "{email}"
+        ],
+        "fields": [
+          {
+            "key": "email",
+            "label": "Email Gmail",
+            "ph": "cible@gmail.com",
+            "req": true,
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "label": "Gaia ID",
+        "desc": "OSINT via un identifiant Gaia Google",
+        "argv": [
+          "ghunt",
+          "gaia",
+          "{gaia}"
+        ],
+        "fields": [
+          {
+            "key": "gaia",
+            "label": "Gaia ID",
+            "ph": "1234567890",
+            "req": true,
+            "type": "text"
+          }
+        ]
+      }
     ],
     "subfinder": [
-      { "label": "Sous-domaines", "desc": "Énumération passive", "argv": ["subfinder", "-silent", "-d", "{domaine}"],
-        "fields": [{ "key": "domaine", "label": "Domaine", "ph": "exemple.com", "req": true }] }
+      {
+        "label": "Enum sous-domaines",
+        "desc": "Decouverte passive de sous-domaines",
+        "argv": [
+          "subfinder",
+          "-d",
+          "{domain}",
+          "-all",
+          "{output}"
+        ],
+        "fields": [
+          {
+            "key": "domain",
+            "label": "Domaine",
+            "ph": "exemple.com",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "output",
+            "label": "Fichier sortie",
+            "ph": "subs.txt",
+            "req": false,
+            "type": "file"
+          }
+        ]
+      },
+      {
+        "label": "Enum multi-domaines",
+        "desc": "Sous-domaines depuis une liste de domaines",
+        "argv": [
+          "subfinder",
+          "-dL",
+          "{list}",
+          "-all",
+          "-silent",
+          "{output}"
+        ],
+        "fields": [
+          {
+            "key": "list",
+            "label": "Liste domaines",
+            "ph": "domains.txt",
+            "req": true,
+            "type": "file"
+          },
+          {
+            "key": "output",
+            "label": "Fichier sortie",
+            "ph": "-o subs.txt",
+            "req": false,
+            "type": "file"
+          }
+        ]
+      }
+    ],
+    "dnsx": [
+      {
+        "label": "Resolution DNS",
+        "desc": "Resout une liste d'hotes et filtre les vivants",
+        "argv": [
+          "dnsx",
+          "-l",
+          "{list}",
+          "-a",
+          "-resp",
+          "{output}"
+        ],
+        "fields": [
+          {
+            "key": "list",
+            "label": "Liste hotes",
+            "ph": "subs.txt",
+            "req": true,
+            "type": "file"
+          },
+          {
+            "key": "output",
+            "label": "Fichier sortie",
+            "ph": "resolved.txt",
+            "req": false,
+            "type": "file"
+          }
+        ]
+      }
+    ],
+    "naabu": [
+      {
+        "label": "Scan ports",
+        "desc": "Scan de ports rapide sur un hote",
+        "argv": [
+          "naabu",
+          "-host",
+          "{host}",
+          "-p",
+          "{ports}",
+          "{output}"
+        ],
+        "fields": [
+          {
+            "key": "host",
+            "label": "Hote/IP",
+            "ph": "exemple.com",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "ports",
+            "label": "Ports",
+            "ph": "top-1000",
+            "req": false,
+            "type": "text",
+            "default": "top-1000"
+          },
+          {
+            "key": "output",
+            "label": "Fichier sortie",
+            "ph": "ports.txt",
+            "req": false,
+            "type": "file"
+          }
+        ]
+      }
     ],
     "httpx": [
-      { "label": "Sondes HTTP", "desc": "Statut, titre et techno d'une liste d'hôtes", "argv": ["httpx", "-silent", "-title", "-status-code", "-tech-detect", "-l", "{fichier}"],
-        "fields": [{ "key": "fichier", "label": "Fichier d'hôtes", "type": "file", "ph": "un hôte par ligne", "req": true }] }
+      {
+        "label": "Probe HTTP",
+        "desc": "Sonde une liste d'hotes (statut, titre, tech)",
+        "argv": [
+          "httpx",
+          "-l",
+          "{list}",
+          "-sc",
+          "-title",
+          "-td",
+          "{output}"
+        ],
+        "fields": [
+          {
+            "key": "list",
+            "label": "Liste hotes",
+            "ph": "subs.txt",
+            "req": true,
+            "type": "file"
+          },
+          {
+            "key": "output",
+            "label": "Fichier sortie",
+            "ph": "live.txt",
+            "req": false,
+            "type": "file"
+          }
+        ]
+      }
     ],
-    "gobuster": [
-      { "label": "Répertoires web", "desc": "Brute-force de chemins avec une wordlist", "argv": ["gobuster", "dir", "-u", "{url}", "-w", "{wordlist}"],
-        "fields": [{ "key": "url", "label": "URL", "ph": "https://exemple.com", "req": true }, { "key": "wordlist", "label": "Wordlist", "type": "file", "default": "/usr/share/seclists/Discovery/Web-Content/common.txt", "req": true }] }
+    "katana": [
+      {
+        "label": "Crawl site",
+        "desc": "Crawler web rapide pour collecter des URLs",
+        "argv": [
+          "katana",
+          "-u",
+          "{url}",
+          "-d",
+          "{depth}",
+          "{jsluice}",
+          "{output}"
+        ],
+        "fields": [
+          {
+            "key": "url",
+            "label": "URL cible",
+            "ph": "https://exemple.com",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "depth",
+            "label": "Profondeur",
+            "ph": "3",
+            "req": false,
+            "type": "int",
+            "default": "3"
+          },
+          {
+            "key": "jsluice",
+            "label": "Parse JS",
+            "req": false,
+            "type": "choice",
+            "options": [
+              "",
+              "-jc"
+            ]
+          },
+          {
+            "key": "output",
+            "label": "Fichier sortie",
+            "ph": "urls.txt",
+            "req": false,
+            "type": "file"
+          }
+        ]
+      }
+    ],
+    "amass": [
+      {
+        "label": "Enum passif",
+        "desc": "Enumeration de sous-domaines (mode passif)",
+        "argv": [
+          "amass",
+          "enum",
+          "-passive",
+          "-d",
+          "{domain}",
+          "{output}"
+        ],
+        "fields": [
+          {
+            "key": "domain",
+            "label": "Domaine",
+            "ph": "exemple.com",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "output",
+            "label": "Fichier sortie",
+            "ph": "-o amass.txt",
+            "req": false,
+            "type": "file"
+          }
+        ]
+      }
+    ],
+    "assetfinder": [
+      {
+        "label": "Sous-domaines",
+        "desc": "Trouve des domaines/sous-domaines lies",
+        "argv": [
+          "assetfinder",
+          "--subs-only",
+          "{domain}"
+        ],
+        "fields": [
+          {
+            "key": "domain",
+            "label": "Domaine",
+            "ph": "exemple.com",
+            "req": true,
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "gau": [
+      {
+        "label": "URLs historiques",
+        "desc": "Collecte d'URLs connues (Wayback, OTX, CommonCrawl)",
+        "argv": [
+          "gau",
+          "{domain}",
+          "{subs}"
+        ],
+        "fields": [
+          {
+            "key": "domain",
+            "label": "Domaine",
+            "ph": "exemple.com",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "subs",
+            "label": "Inclure sous-domaines",
+            "req": false,
+            "type": "choice",
+            "options": [
+              "",
+              "--subs"
+            ]
+          }
+        ]
+      }
+    ],
+    "waybackurls": [
+      {
+        "label": "Wayback URLs",
+        "desc": "Recupere les URLs d'un domaine depuis Wayback",
+        "argv": [
+          "waybackurls",
+          "{domain}"
+        ],
+        "fields": [
+          {
+            "key": "domain",
+            "label": "Domaine",
+            "ph": "exemple.com",
+            "req": true,
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "uncover": [
+      {
+        "label": "Recherche moteurs",
+        "desc": "Hotes exposes via Shodan/Censys/Fofa",
+        "argv": [
+          "uncover",
+          "-q",
+          "{query}",
+          "-e",
+          "{engine}"
+        ],
+        "fields": [
+          {
+            "key": "query",
+            "label": "Requete",
+            "ph": "title:\"GitLab\"",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "engine",
+            "label": "Moteur",
+            "req": false,
+            "type": "choice",
+            "default": "shodan",
+            "options": [
+              "shodan",
+              "censys",
+              "fofa",
+              "quake",
+              "hunter",
+              "zoomeye"
+            ]
+          }
+        ]
+      }
+    ],
+    "asnmap": [
+      {
+        "label": "ASN -> ranges",
+        "desc": "Resout un ASN/org/domaine en plages CIDR",
+        "argv": [
+          "asnmap",
+          "{mode}",
+          "{value}"
+        ],
+        "fields": [
+          {
+            "key": "mode",
+            "label": "Type",
+            "req": true,
+            "type": "choice",
+            "options": [
+              "-a",
+              "-d",
+              "-org",
+              "-i"
+            ]
+          },
+          {
+            "key": "value",
+            "label": "Valeur (ASN/domaine/org/IP)",
+            "ph": "AS14421",
+            "req": true,
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "feroxbuster": [
+      {
+        "label": "Bruteforce repertoires",
+        "desc": "Decouverte de contenu recursive",
+        "argv": [
+          "feroxbuster",
+          "-u",
+          "{url}",
+          "-w",
+          "{wordlist}",
+          "-t",
+          "{threads}"
+        ],
+        "fields": [
+          {
+            "key": "url",
+            "label": "URL cible",
+            "ph": "https://exemple.com",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "wordlist",
+            "label": "Wordlist",
+            "ph": "/usr/share/seclists/...",
+            "req": true,
+            "type": "file"
+          },
+          {
+            "key": "threads",
+            "label": "Threads",
+            "ph": "50",
+            "req": false,
+            "type": "int",
+            "default": "50"
+          }
+        ]
+      }
     ],
     "ffuf": [
-      { "label": "Fuzzing de chemins", "desc": "FUZZ dans l'URL", "argv": ["ffuf", "-u", "{url}", "-w", "{wordlist}"],
-        "fields": [{ "key": "url", "label": "URL avec FUZZ", "ph": "https://exemple.com/FUZZ", "req": true }, { "key": "wordlist", "label": "Wordlist", "type": "file", "default": "/usr/share/seclists/Discovery/Web-Content/common.txt", "req": true }] }
+      {
+        "label": "Fuzz repertoires",
+        "desc": "Fuzzing d'URL via FUZZ",
+        "argv": [
+          "ffuf",
+          "-u",
+          "{url}",
+          "-w",
+          "{wordlist}",
+          "-mc",
+          "{codes}"
+        ],
+        "fields": [
+          {
+            "key": "url",
+            "label": "URL (avec FUZZ)",
+            "ph": "https://exemple.com/FUZZ",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "wordlist",
+            "label": "Wordlist",
+            "ph": "/usr/share/seclists/...",
+            "req": true,
+            "type": "file"
+          },
+          {
+            "key": "codes",
+            "label": "Codes a garder",
+            "ph": "200,301,403",
+            "req": false,
+            "type": "text",
+            "default": "200,204,301,302,307,401,403"
+          }
+        ]
+      },
+      {
+        "label": "Fuzz sous-domaines (vhost)",
+        "desc": "Fuzzing de Host header pour vhosts",
+        "argv": [
+          "ffuf",
+          "-u",
+          "{url}",
+          "-H",
+          "Host: FUZZ.{domain}",
+          "-w",
+          "{wordlist}",
+          "-fs",
+          "{filtersize}"
+        ],
+        "fields": [
+          {
+            "key": "url",
+            "label": "URL cible",
+            "ph": "https://exemple.com",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "domain",
+            "label": "Domaine",
+            "ph": "exemple.com",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "wordlist",
+            "label": "Wordlist",
+            "ph": "/usr/share/seclists/...",
+            "req": true,
+            "type": "file"
+          },
+          {
+            "key": "filtersize",
+            "label": "Filtrer taille",
+            "ph": "0",
+            "req": false,
+            "type": "int"
+          }
+        ]
+      }
     ],
-    "nikto": [
-      { "label": "Scan serveur web", "desc": "Vulnérabilités connues", "argv": ["nikto", "-h", "{url}"],
-        "fields": [{ "key": "url", "label": "Hôte", "ph": "https://exemple.com", "req": true }] }
+    "dalfox": [
+      {
+        "label": "Scan XSS",
+        "desc": "Detection de XSS sur une URL",
+        "argv": [
+          "dalfox",
+          "url",
+          "{url}",
+          "{output}"
+        ],
+        "fields": [
+          {
+            "key": "url",
+            "label": "URL cible",
+            "ph": "https://exemple.com/?q=1",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "output",
+            "label": "Fichier sortie",
+            "ph": "-o xss.txt",
+            "req": false,
+            "type": "file"
+          }
+        ]
+      }
     ],
-    "sslscan": [
-      { "label": "Audit TLS/SSL", "desc": "Protocoles et chiffrements acceptés", "argv": ["sslscan", "{hote}"],
-        "fields": [{ "key": "hote", "label": "Hôte", "ph": "exemple.com:443", "req": true }] }
+    "nuclei": [
+      {
+        "label": "Scan templates",
+        "desc": "Scan de vulnerabilites par templates",
+        "argv": [
+          "nuclei",
+          "-u",
+          "{url}",
+          "-severity",
+          "{severity}",
+          "{output}"
+        ],
+        "fields": [
+          {
+            "key": "url",
+            "label": "URL/cible",
+            "ph": "https://exemple.com",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "severity",
+            "label": "Severite",
+            "req": false,
+            "type": "choice",
+            "default": "medium,high,critical",
+            "options": [
+              "info,low,medium,high,critical",
+              "medium,high,critical",
+              "high,critical",
+              "critical"
+            ]
+          },
+          {
+            "key": "output",
+            "label": "Fichier sortie",
+            "ph": "-o nuclei.txt",
+            "req": false,
+            "type": "file"
+          }
+        ]
+      },
+      {
+        "label": "Scan liste (DAST tags)",
+        "desc": "Scan d'une liste d'URLs par tags",
+        "argv": [
+          "nuclei",
+          "-l",
+          "{list}",
+          "-tags",
+          "{tags}",
+          "{output}"
+        ],
+        "fields": [
+          {
+            "key": "list",
+            "label": "Liste URLs",
+            "ph": "live.txt",
+            "req": true,
+            "type": "file"
+          },
+          {
+            "key": "tags",
+            "label": "Tags",
+            "ph": "cve,exposure",
+            "req": false,
+            "type": "text",
+            "default": "cve,exposure,misconfig"
+          },
+          {
+            "key": "output",
+            "label": "Fichier sortie",
+            "ph": "-o nuclei.txt",
+            "req": false,
+            "type": "file"
+          }
+        ]
+      }
     ],
-    "hashid": [
-      { "label": "Identifier un hash", "desc": "Devine le type de hash", "argv": ["hashid", "{hash}"],
-        "fields": [{ "key": "hash", "label": "Hash", "ph": "colle le hash", "req": true }] }
+    "arjun": [
+      {
+        "label": "Decouverte params",
+        "desc": "Trouve des parametres HTTP caches",
+        "argv": [
+          "arjun",
+          "-u",
+          "{url}",
+          "-m",
+          "{method}"
+        ],
+        "fields": [
+          {
+            "key": "url",
+            "label": "URL cible",
+            "ph": "https://exemple.com/api",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "method",
+            "label": "Methode",
+            "req": false,
+            "type": "choice",
+            "default": "GET",
+            "options": [
+              "GET",
+              "POST",
+              "JSON",
+              "XML"
+            ]
+          }
+        ]
+      }
     ],
-    "exiftool": [
-      { "label": "Métadonnées", "desc": "Lit les métadonnées d'un fichier", "argv": ["exiftool", "{fichier}"],
-        "fields": [{ "key": "fichier", "label": "Fichier", "type": "file", "req": true }] }
+    "paramspider": [
+      {
+        "label": "Params d'un domaine",
+        "desc": "Extrait des URLs parametrees via archives",
+        "argv": [
+          "paramspider",
+          "-d",
+          "{domain}"
+        ],
+        "fields": [
+          {
+            "key": "domain",
+            "label": "Domaine",
+            "ph": "exemple.com",
+            "req": true,
+            "type": "text"
+          }
+        ]
+      }
     ],
-    "binwalk": [
-      { "label": "Analyse de firmware", "desc": "Détecte les fichiers embarqués", "argv": ["binwalk", "{fichier}"],
-        "fields": [{ "key": "fichier", "label": "Fichier", "type": "file", "req": true }] }
+    "wafw00f": [
+      {
+        "label": "Detection WAF",
+        "desc": "Identifie le WAF devant une cible",
+        "argv": [
+          "wafw00f",
+          "{url}"
+        ],
+        "fields": [
+          {
+            "key": "url",
+            "label": "URL cible",
+            "ph": "https://exemple.com",
+            "req": true,
+            "type": "text"
+          }
+        ]
+      }
     ],
-    "steghide": [
-      { "label": "Extraire (stégano)", "desc": "Sort les données cachées d'une image", "argv": ["steghide", "extract", "-sf", "{fichier}"],
-        "fields": [{ "key": "fichier", "label": "Image", "type": "file", "ph": "image.jpg", "req": true }] }
+    "cloud_enum": [
+      {
+        "label": "Enum cloud",
+        "desc": "Cherche buckets/blobs/apps par mot-cle",
+        "argv": [
+          "cloud_enum",
+          "-k",
+          "{keyword}",
+          "{quickscan}"
+        ],
+        "fields": [
+          {
+            "key": "keyword",
+            "label": "Mot-cle/marque",
+            "ph": "monentreprise",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "quickscan",
+            "label": "Scan rapide",
+            "req": false,
+            "type": "choice",
+            "options": [
+              "",
+              "--quickscan"
+            ]
+          }
+        ]
+      }
+    ],
+    "s3scanner": [
+      {
+        "label": "Scan bucket S3",
+        "desc": "Teste l'ouverture d'un bucket/compartiment",
+        "argv": [
+          "s3scanner",
+          "-bucket",
+          "{bucket}"
+        ],
+        "fields": [
+          {
+            "key": "bucket",
+            "label": "Nom du bucket",
+            "ph": "mon-bucket",
+            "req": true,
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "trufflehog": [
+      {
+        "label": "Secrets dans repo",
+        "desc": "Cherche des secrets dans un depot GitHub",
+        "argv": [
+          "trufflehog",
+          "github",
+          "--repo",
+          "{repo}",
+          "{verified}"
+        ],
+        "fields": [
+          {
+            "key": "repo",
+            "label": "URL du repo",
+            "ph": "https://github.com/org/repo",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "verified",
+            "label": "Verifies seulement",
+            "req": false,
+            "type": "choice",
+            "options": [
+              "",
+              "--only-verified"
+            ]
+          }
+        ]
+      }
+    ],
+    "gitleaks": [
+      {
+        "label": "Secrets locaux",
+        "desc": "Scan d'un depot git local",
+        "argv": [
+          "gitleaks",
+          "detect",
+          "--source",
+          "{source}",
+          "-v"
+        ],
+        "fields": [
+          {
+            "key": "source",
+            "label": "Dossier/repo",
+            "ph": "./mon-repo",
+            "req": true,
+            "type": "dir"
+          }
+        ]
+      }
+    ],
+    "scoutsuite": [
+      {
+        "label": "Audit cloud",
+        "desc": "Audit de posture securite d'un cloud",
+        "argv": [
+          "scout",
+          "{provider}"
+        ],
+        "fields": [
+          {
+            "key": "provider",
+            "label": "Fournisseur",
+            "req": true,
+            "type": "choice",
+            "options": [
+              "aws",
+              "azure",
+              "gcp",
+              "aliyun",
+              "oci"
+            ]
+          }
+        ]
+      }
+    ],
+    "nxc": [
+      {
+        "label": "SMB recon/auth",
+        "desc": "Enumeration et auth SMB (NetExec)",
+        "argv": [
+          "nxc",
+          "smb",
+          "{target}",
+          "-u",
+          "{user}",
+          "-p",
+          "{password}"
+        ],
+        "fields": [
+          {
+            "key": "target",
+            "label": "Cible/CIDR",
+            "ph": "10.0.0.0/24",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "user",
+            "label": "Utilisateur",
+            "ph": "administrateur",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "password",
+            "label": "Mot de passe",
+            "ph": "Password1",
+            "req": true,
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "label": "LDAP BloodHound auto",
+        "desc": "Collecte BloodHound via NetExec LDAP",
+        "argv": [
+          "nxc",
+          "ldap",
+          "{target}",
+          "-u",
+          "{user}",
+          "-p",
+          "{password}",
+          "--bloodhound",
+          "-c",
+          "All",
+          "--dns-server",
+          "{dc}"
+        ],
+        "fields": [
+          {
+            "key": "target",
+            "label": "Cible DC",
+            "ph": "10.0.0.1",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "user",
+            "label": "Utilisateur",
+            "ph": "bob",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "password",
+            "label": "Mot de passe",
+            "ph": "Password1",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "dc",
+            "label": "IP DNS/DC",
+            "ph": "10.0.0.1",
+            "req": true,
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "kerbrute": [
+      {
+        "label": "Enum users",
+        "desc": "Enumere des comptes AD valides via Kerberos",
+        "argv": [
+          "kerbrute",
+          "userenum",
+          "-d",
+          "{domain}",
+          "--dc",
+          "{dc}",
+          "{users}"
+        ],
+        "fields": [
+          {
+            "key": "domain",
+            "label": "Domaine AD",
+            "ph": "corp.local",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "dc",
+            "label": "IP du DC",
+            "ph": "10.0.0.1",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "users",
+            "label": "Liste users",
+            "ph": "users.txt",
+            "req": true,
+            "type": "file"
+          }
+        ]
+      }
+    ],
+    "certipy": [
+      {
+        "label": "Trouver templates ESC",
+        "desc": "Enumere l'ADCS pour templates vulnerables",
+        "argv": [
+          "certipy",
+          "find",
+          "-u",
+          "{user}",
+          "-p",
+          "{password}",
+          "-dc-ip",
+          "{dc}",
+          "-vulnerable"
+        ],
+        "fields": [
+          {
+            "key": "user",
+            "label": "User@domaine",
+            "ph": "bob@corp.local",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "password",
+            "label": "Mot de passe",
+            "ph": "Password1",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "dc",
+            "label": "IP du DC",
+            "ph": "10.0.0.1",
+            "req": true,
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "bloodhound-python": [
+      {
+        "label": "Collecte BloodHound",
+        "desc": "Collecte les donnees AD pour BloodHound",
+        "argv": [
+          "bloodhound-python",
+          "-d",
+          "{domain}",
+          "-u",
+          "{user}",
+          "-p",
+          "{password}",
+          "-dc",
+          "{dc}",
+          "-c",
+          "{collection}"
+        ],
+        "fields": [
+          {
+            "key": "domain",
+            "label": "Domaine AD",
+            "ph": "corp.local",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "user",
+            "label": "Utilisateur",
+            "ph": "bob",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "password",
+            "label": "Mot de passe",
+            "ph": "Password1",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "dc",
+            "label": "FQDN du DC",
+            "ph": "dc01.corp.local",
+            "req": true,
+            "type": "text"
+          },
+          {
+            "key": "collection",
+            "label": "Methode collecte",
+            "req": false,
+            "type": "choice",
+            "default": "All",
+            "options": [
+              "Default",
+              "All",
+              "DCOnly",
+              "Session",
+              "LoggedOn"
+            ]
+          }
+        ]
+      }
     ]
   }
 }

@@ -46,7 +46,8 @@ Item {
         image: "WidgetImage.qml",
         cava: "WidgetCava.qml",
         net: "WidgetNet.qml",
-        gpu: "WidgetGpu.qml"
+        gpu: "WidgetGpu.qml",
+        silverwolf: "WidgetSilverWolf.qml"
     })
 
     Repeater {

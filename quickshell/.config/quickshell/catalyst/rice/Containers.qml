@@ -45,11 +45,11 @@ Singleton {
     }
     function logs(c) {
         PanelService.hide();
-        Quickshell.execDetached(["alacritty", "--title", c.name + " · logs", "-e", c.engine, "logs", "-f", "--tail", "200", c.id]);
+        Launch.app(["alacritty", "--title", c.name + " · logs", "-e", c.engine, "logs", "-f", "--tail", "200", c.id]);
     }
     function shell(c) {
         PanelService.hide();
-        Quickshell.execDetached(["alacritty", "--title", c.name + " · shell", "-e", c.engine, "exec", "-it", c.id, "sh", "-c", "command -v bash >/dev/null && exec bash || exec sh"]);
+        Launch.app(["alacritty", "--title", c.name + " · shell", "-e", c.engine, "exec", "-it", c.id, "sh", "-c", "command -v bash >/dev/null && exec bash || exec sh"]);
     }
 
     Timer {

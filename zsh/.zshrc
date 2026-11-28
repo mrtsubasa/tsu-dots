@@ -120,3 +120,6 @@ command -v zoxide >/dev/null && eval "$(zoxide init zsh)"
 
 # mise
 [ -x "$HOME/.local/bin/mise" ] && eval "$("$HOME/.local/bin/mise" activate zsh)"
+
+# Added by the Miahou installer
+export PATH="/home/tsu/.miahou/bin:$PATH"

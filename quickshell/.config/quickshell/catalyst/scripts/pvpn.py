@@ -12,6 +12,7 @@ que le hub VPN importe et connecte comme n'importe quel WireGuard.
   proton.py wgconfig <id|nom>       config WireGuard d'un serveur (stdout, debug)
   proton.py connect <id|nom>        (re)crée la connexion WireGuard « ProtonVPN »
   proton.py status                  tier + fraîcheur du cache
+  proton.py current                 serveur de la connexion « ProtonVPN » (clé publique du pair)
 
 Le cache est celui de proton-vpn-gtk-app : ~/.cache/Proton/VPN/serverlist.json
 (rafraîchi par l'app). La clé WireGuard n'est lue que pour « wgconfig ».
@@ -286,6 +287,25 @@ def cmd_connect(key):
     out({"ok": True, "uuid": uuid, "server": server})
 
 
+def cmd_current():
+    """Retrouve le serveur de la connexion « ProtonVPN » via la clé publique de
+    son pair WireGuard (lue dans NetworkManager) : marche aussi après un
+    redémarrage du shell ou une connexion montée ailleurs."""
+    peers = nm("-g", "wireguard.peers", "connection", "show", "ProtonVPN", check=False).strip()
+    key = peers.split()[0] if peers else ""
+    if not key:
+        out({"ok": False, "error": "aucune connexion ProtonVPN"})
+        return
+    srv, _, _ = load_cache()
+    for s in srv:
+        for p in s.get("Servers", []):
+            if p.get("X25519PublicKey") == key:
+                out({"ok": True, "id": s.get("ID"), "name": s.get("Name"),
+                     "cc": s.get("ExitCountry"), "city": s.get("City") or ""})
+                return
+    out({"ok": False, "error": "serveur absent du cache"})
+
+
 def main(a):
     try:
         if len(a) < 2:
@@ -300,6 +320,8 @@ def main(a):
             cmd_find(a[2])
         elif c == "status":
             cmd_status()
+        elif c == "current":
+            cmd_current()
         elif c == "wgconfig" and len(a) >= 3:
             cmd_wgconfig(a[2])
         elif c == "connect" and len(a) >= 3:

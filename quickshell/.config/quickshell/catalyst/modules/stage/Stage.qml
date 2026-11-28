@@ -379,6 +379,8 @@ Scope {
                     id: studio
                     open: stage.want === "studio"
                     from: "center"
+                    // surface de lecture : pleine, sinon le texte des fenêtres transparaît (pas de flou sous niri)
+                    pane.glass: false
                     width: studioLoader.item ? studioLoader.item.implicitWidth : 0
                     height: studioLoader.item ? studioLoader.item.implicitHeight : 0
                     anchors.centerIn: parent

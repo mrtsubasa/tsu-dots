@@ -40,7 +40,7 @@ FocusScope {
                 height_: 30
                 onClicked: {
                     PanelService.hide();
-                    Quickshell.execDetached(["alacritty", "-e", "lazydocker"]);
+                    Launch.app(["alacritty", "-e", "lazydocker"]);
                 }
             }
             Button {
