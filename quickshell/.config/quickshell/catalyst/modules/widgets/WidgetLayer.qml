@@ -47,7 +47,8 @@ Item {
         cava: "WidgetCava.qml",
         net: "WidgetNet.qml",
         gpu: "WidgetGpu.qml",
-        silverwolf: "WidgetSilverWolf.qml"
+        silverwolf: "WidgetSilverWolf.qml",
+        companion: "WidgetCompanion.qml"
     })
 
     Repeater {

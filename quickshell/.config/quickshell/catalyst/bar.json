@@ -1,13 +1,14 @@
 {
   "output": "all",
-  "height": 26,
-  "opacity": 0.48,
+  "height": 30,
+  "opacity": 0.58,
   "radius": -1,
   "edge": -1,
   "style": "islands",
   "metrics": "auto",
   "wsStyle": "numbers",
   "rightOrder": [
+    "voice",
     "media",
     "metrics",
     "tray",
@@ -53,6 +54,8 @@
     "sono": true,
     "metrics": true,
     "status": true,
-    "tools": false
-  }
+    "tools": false,
+    "voice": true
+  },
+  "mediaStyle": "pill"
 }

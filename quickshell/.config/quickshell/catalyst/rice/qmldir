@@ -64,3 +64,5 @@ singleton Sono Sono.qml
 singleton Launch Launch.qml
 singleton Keyboard Keyboard.qml
 singleton SessionUI SessionUI.qml
+singleton Voice Voice.qml
+singleton Companion Companion.qml

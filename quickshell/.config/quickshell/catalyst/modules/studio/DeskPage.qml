@@ -85,6 +85,126 @@ ColumnLayout {
         }
     }
 
+    // ---- compagnon IA : le perso est retrouvé à partir de son nom ----
+    SectionHeader { Layout.fillWidth: true; text: "Compagnon" }
+
+    Group {
+        Layout.fillWidth: true
+
+        SettingRow {
+            Layout.fillWidth: true
+            icon: "face_retouching_natural"
+            title: "Personnage"
+            subtitle: "Nom du perso, et l'œuvre si le nom est ambigu (ex. Teto + NGNL)"
+            Field {
+                id: compName
+                implicitWidth: 170
+                placeholder: "Silver Wolf"
+                text: Companion.name
+                onAccepted: compSummon.clicked(null)
+            }
+            Field {
+                id: compWork
+                implicitWidth: 130
+                placeholder: "Œuvre (option)"
+                text: Companion.work
+                onAccepted: compSummon.clicked(null)
+            }
+            Button {
+                id: compSummon
+                variant: "primary"
+                icon: "auto_awesome"
+                text: "Invoquer"
+                busy: Companion.summoning
+                disabled: Companion.summoning || !compName.text.trim().length
+                onClicked: {
+                    Companion.setCfg({ name: compName.text.trim(), work: compWork.text.trim() });
+                    Companion.summon();
+                    if (!WidgetStore.items.some(w => w.type === "companion"))
+                        WidgetStore.add("companion", PanelService.outputName);
+                }
+            }
+        }
+
+        Banner {
+            Layout.fillWidth: true
+            visible: Companion.summoning || Companion.error.length > 0
+            text: Companion.summoning ? Companion.step : Companion.error
+        }
+
+        // aperçu du perso invoqué
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.margins: 12
+            visible: Companion.ready && !Companion.summoning
+            spacing: 14
+            Art {
+                Layout.preferredWidth: 64
+                Layout.preferredHeight: 84
+                source: Companion.images.length ? Companion.images[Companion.imageIndex % Companion.images.length] : ""
+                radius: Tokens.rMd
+                fallbackIcon: "person"
+            }
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+                Txt { role: "title"; text: Companion.displayName; color: Companion.accent }
+                Txt { role: "caption"; text: Companion.persona ? Companion.persona.work : "" }
+                Txt {
+                    Layout.fillWidth: true
+                    role: "body"
+                    wrapMode: Text.WordWrap
+                    text: Companion.persona ? "« " + (Companion.persona.greeting || "") + " »" : ""
+                }
+            }
+            ColumnLayout {
+                spacing: 6
+                Button {
+                    icon: "chat_bubble"
+                    text: "Discuter"
+                    onClicked: PanelService.show("companion")
+                }
+                Button {
+                    icon: "image"
+                    variant: "quiet"
+                    text: "Autre image"
+                    disabled: Companion.images.length < 2
+                    onClicked: Companion.nextImage()
+                }
+            }
+        }
+
+        SettingRow {
+            Layout.fillWidth: true
+            icon: "psychology"
+            title: "IA"
+            subtitle: Companion.provider === "claude" ? "Claude (rapide, ~3 s par réponse)" : "Ollama local (privé, plus lent)"
+            Segmented {
+                compact: true
+                model: [{ id: "claude", label: "Claude" }, { id: "ollama", label: "Ollama" }]
+                current: Companion.provider
+                onSelected: id => Companion.setCfg({ provider: id, model: id === "claude" ? "haiku" : "qwen3.5:35b" })
+            }
+            Field {
+                implicitWidth: 140
+                mono: true
+                text: Companion.model
+                onAccepted: t => Companion.setCfg({ model: t.trim() })
+            }
+        }
+
+        SettingRow {
+            Layout.fillWidth: true
+            icon: "record_voice_over"
+            title: "Réactions spontanées"
+            subtitle: "Commente ta musique, tes vocaux, tes notifs, l'heure et la charge du PC"
+            Toggle {
+                checked: Companion.autoTalk
+                onToggled: v => Companion.setCfg({ autoTalk: v })
+            }
+        }
+    }
+
     SectionHeader { Layout.fillWidth: true; text: "Silver Wolf"; visible: root.swItem !== null }
 
     Group {

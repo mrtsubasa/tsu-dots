@@ -179,7 +179,8 @@ Scope {
                             visible: item ? item.want : false
                             sourceComponent: {
                                 switch (modelData) {
-                                case "media": return mediaC;
+                                case "media": return BarCfg.mediaStyle === "pill" ? mediaPillC : mediaC;
+                                case "voice": return voiceC;
                                 case "metrics": return metricsC;
                                 case "tray": return trayC;
                                 case "status": return statusC;
@@ -193,6 +194,8 @@ Scope {
                 }
 
                 Component { id: mediaC; BarMedia { barWin: win; maxText: 180 } }
+                Component { id: mediaPillC; BarMediaPill { barWin: win; maxText: 180 } }
+                Component { id: voiceC; BarVoice { barWin: win } }
                 Component { id: metricsC; BarMetrics { barWin: win } }
                 Component { id: trayC; BarTray { barWin: win } }
                 Component { id: statusC; BarStatus { barWin: win; want: BarCfg.on("status") } }

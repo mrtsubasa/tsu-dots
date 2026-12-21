@@ -22,9 +22,11 @@ Singleton {
     // style des workspaces : numbers | dots | kanji | roman | icons
     property string wsStyle: "numbers"
     readonly property var wsStyles: ["numbers", "dots", "kanji", "roman", "icons"]
+    // style du lecteur dans la barre : classic (pochette + titre) | pill (capsule + disque)
+    property string mediaStyle: "classic"
     // ordre des éléments de droite (réordonnable depuis le Studio)
-    property var rightOrder: ["media", "metrics", "tray", "status", "notif", "power"]
-    readonly property var rightDefault: ["media", "metrics", "tray", "status", "notif", "power"]
+    property var rightOrder: ["voice", "media", "metrics", "tray", "status", "notif", "power"]
+    readonly property var rightDefault: ["voice", "media", "metrics", "tray", "status", "notif", "power"]
     property var modules: ({
         menu: true,
         home: true,
@@ -61,6 +63,7 @@ Singleton {
         arsenal: true,
         kairos: true,
         sono: true,
+        voice: true,
         metrics: true,
         status: true,
         tools: false
@@ -97,6 +100,11 @@ Singleton {
 
     function setWsStyle(v) {
         wsStyle = wsStyles.indexOf(v) >= 0 ? v : "numbers";
+        save();
+    }
+
+    function setMediaStyle(v) {
+        mediaStyle = v === "pill" ? "pill" : "classic";
         save();
     }
 
@@ -156,6 +164,7 @@ Singleton {
             style: style,
             metrics: metrics,
             wsStyle: wsStyle,
+            mediaStyle: mediaStyle,
             rightOrder: rightOrder,
             modules: modules
         };
@@ -186,6 +195,7 @@ Singleton {
                     root.metrics = o.metrics;
                 root.style = o.style || "";
                 root.wsStyle = root.wsStyles.indexOf(o.wsStyle) >= 0 ? o.wsStyle : "numbers";
+                root.mediaStyle = o.mediaStyle === "pill" ? "pill" : "classic";
                 if (Array.isArray(o.rightOrder)) {
                     // garde les éléments connus + ajoute les nouveaux
                     const known = root.rightDefault;

@@ -33,6 +33,7 @@ ShellRoot {
     Component.onCompleted: {
         Themes.refresh();
         TermCfg.refreshTools();
+        Companion.autoTalk;     // instancie le compagnon (réactions + IPC) dès le démarrage
     }
 
     TopBar {}

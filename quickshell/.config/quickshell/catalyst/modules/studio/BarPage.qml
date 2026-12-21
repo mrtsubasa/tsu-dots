@@ -11,6 +11,7 @@ ColumnLayout {
     spacing: 16
 
     readonly property var labels: ({
+        voice: { t: "Vocal en cours", i: "graphic_eq", d: "Qui est en vocal et qui parle (Discord, Vesktop, TeamSpeak, Mumble, Vybe)" },
         media: { t: "Lecture en cours", i: "music_note", d: "Pochette et titre quand un lecteur joue" },
         metrics: { t: "Métriques système", i: "monitoring", d: "CPU, mémoire, température" },
         tray: { t: "Zone de notification", i: "apps", d: "Icônes des applications en arrière-plan (repliées)" },
@@ -46,6 +47,18 @@ ColumnLayout {
                 model: [{ id: "numbers", label: "1 2 3" }, { id: "dots", label: "● ●" }, { id: "kanji", label: "一 二" }, { id: "roman", label: "I II" }, { id: "icons", label: "Icônes" }]
                 current: BarCfg.wsStyle
                 onSelected: id => BarCfg.setWsStyle(id)
+            }
+        }
+        SettingRow {
+            Layout.fillWidth: true
+            icon: "music_note"
+            title: "Lecteur"
+            subtitle: "Affichage de la musique en cours dans la barre"
+            Segmented {
+                compact: true
+                model: [{ id: "classic", label: "Classique" }, { id: "pill", label: "Pilule" }]
+                current: BarCfg.mediaStyle
+                onSelected: id => BarCfg.setMediaStyle(id)
             }
         }
         SettingRow {

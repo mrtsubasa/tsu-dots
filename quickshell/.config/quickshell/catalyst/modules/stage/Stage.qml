@@ -24,13 +24,13 @@ Scope {
             readonly property bool here: PanelService.onScreen(modelData)
             readonly property string want: here ? PanelService.active : ""
 
-            readonly property bool anyShown: cc.shown || cal.shown || media.shown || power.shown || sysmon.shown || launcher.shown || studio.shown || clip.shown || binds.shown || containers.shown || arsenal.shown || sono.shown || vmSurface.shown || proton.shown || cam.shown || dash.shown || profileSurface.shown
+            readonly property bool anyShown: cc.shown || cal.shown || media.shown || power.shown || sysmon.shown || launcher.shown || studio.shown || clip.shown || binds.shown || containers.shown || arsenal.shown || sono.shown || vmSurface.shown || proton.shown || cam.shown || dash.shown || profileSurface.shown || voice.shown || companion.shown
             visible: anyShown
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.namespace: "catalyst-stage"
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: want.length && (cc.open || cal.open || media.open || power.open || sysmon.open || launcher.open || studio.open || clip.open || binds.open || containers.open || arsenal.open || sono.open || vmSurface.open || proton.open || cam.open || dash.open || profileSurface.open) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: want.length && (cc.open || cal.open || media.open || power.open || sysmon.open || launcher.open || studio.open || clip.open || binds.open || containers.open || arsenal.open || sono.open || vmSurface.open || proton.open || cam.open || dash.open || profileSurface.open || voice.open || companion.open) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             anchors { top: true; bottom: true; left: true; right: true }
 
             // abscisse d'ancrage (centre de l'élément de barre cliqué)
@@ -114,6 +114,23 @@ Scope {
                             outlined: false
                             highlight: false
                         }
+                    }
+                }
+
+                // ---- vocal (sous la pilule) ----
+                Popout {
+                    id: voice
+                    open: stage.want === "voice"
+                    from: "top"
+                    width: voiceLoader.item ? voiceLoader.item.implicitWidth : 0
+                    height: voiceLoader.item ? voiceLoader.item.implicitHeight : 0
+                    x: stage.placeX(width)
+                    y: Tokens.belowBar
+                    Loader {
+                        id: voiceLoader
+                        anchors.fill: parent
+                        active: voice.open || voice.shown
+                        source: "VoicePanel.qml"
                     }
                 }
 
@@ -233,6 +250,27 @@ Scope {
                         active: arsenal.open || arsenal.shown
                         focus: arsenal.open
                         sourceComponent: ArsenalPanel {
+                            maxHeight: stage.height - Tokens.belowBar - 40
+                            focus: true
+                        }
+                    }
+                }
+
+                // ---- compagnon : discussion (centré) ----
+                Popout {
+                    id: companion
+                    open: stage.want === "companion"
+                    from: "center"
+                    width: compLoader.item ? compLoader.item.implicitWidth : 0
+                    height: compLoader.item ? compLoader.item.implicitHeight : 0
+                    anchors.centerIn: parent
+                    anchors.verticalCenterOffset: Tokens.exclusive / 2
+                    Loader {
+                        id: compLoader
+                        anchors.fill: parent
+                        active: companion.open || companion.shown
+                        focus: companion.open
+                        sourceComponent: CompanionPanel {
                             maxHeight: stage.height - Tokens.belowBar - 40
                             focus: true
                         }

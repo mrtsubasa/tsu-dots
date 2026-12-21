@@ -49,7 +49,8 @@ Singleton {
         { type: "net", label: "Réseau", glyph: "󰤨", icon: "network_check", w: 320, h: 180 },
         { type: "gpu", label: "GPU", glyph: "󰢮", icon: "developer_board", w: 360, h: 200 },
         { type: "image", label: "Image", glyph: "󰋩", icon: "image", w: 300, h: 300 },
-        { type: "silverwolf", label: "Silver Wolf", glyph: "󰚩", icon: "pets", w: 240, h: 260 }
+        { type: "silverwolf", label: "Silver Wolf", glyph: "󰚩", icon: "pets", w: 240, h: 260 },
+        { type: "companion", label: "Compagnon IA", glyph: "󰚩", icon: "face_retouching_natural", w: 280, h: 420 }
     ]
 
     function defOf(type) {

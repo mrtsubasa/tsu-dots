@@ -1,5 +1,5 @@
 {
-  "seq": 9,
+  "seq": 10,
   "items": [
     {
       "id": "w8",
@@ -11,6 +11,17 @@
       "h": 260,
       "visible": true,
       "z": 1,
+      "props": {}
+    },
+    {
+      "id": "w9",
+      "type": "companion",
+      "screen": "DP-2",
+      "x": 1560,
+      "y": 120,
+      "w": 300,
+      "h": 440,
+      "visible": true,
       "props": {}
     }
   ]
