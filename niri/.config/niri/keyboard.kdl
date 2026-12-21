@@ -1,0 +1,13 @@
+// Clavier — géré par le Studio Catalyst.
+// Inclus par config.kdl ; modifiable à la main aussi.
+input {
+    keyboard {
+        xkb {
+            layout "us"
+            variant ""
+            options ""
+        }
+        repeat-delay 250
+        repeat-rate 40
+    }
+}

@@ -81,10 +81,10 @@ Le dépôt contient **deux configurations complètes**, une par compositeur, et 
 | Partie | Dossier | Contenu |
 | --- | --- | --- |
 | **Hyprland** | `hyprland/` | `hyprland.conf` + modules `conf.d/*.conf` / `*.lua`, `hypridle`, `hyprlock`, UWSM |
-| **niri** | `niri/` | `config.kdl` (KDL), `outputs.kdl` (écrans), `scripts/` (menus, captures, audio…) |
+| **niri** | `niri/` | `config.kdl` (KDL), `keyboard.kdl` (clavier), `outputs.kdl` (écrans), `scripts/` (menus, captures, audio…) |
 
 - La partie **Hyprland** est liée à `~/.config/hypr` + `~/.config/uwsm`.
-- La partie **niri** est liée à `~/.config/niri` (`config.kdl`, `outputs.kdl`, `scripts/`).
+- La partie **niri** est liée à `~/.config/niri` (`config.kdl`, `keyboard.kdl`, `outputs.kdl`, `scripts/`).
 - Stow installe les deux sans conflit : le shell Quickshell (`quickshell/`) est commun, seules les configs de compositeur diffèrent.
 - **niri** : adapte `niri/.config/niri/outputs.kdl` à tes écrans (`niri msg outputs` pour les noms). Un `output` pour un écran absent est simplement ignoré, donc ça fonctionne même sans le modifier.
 
@@ -175,7 +175,7 @@ Chaque dossier à la racine est un paquet Stow lié dans `$HOME`.
 | `zsh/`, `tmux/`, `kitty/`, `alacritty/`, `ghostty/`, `fastfetch/` | terminal |
 | `theming/`, `kde/` | GTK 3/4, Qt5/6, kdeglobals |
 | `local/` | scripts perso, binaire `tsu` |
-| `niri/` | config niri complète (`config.kdl`), sorties écrans (`outputs.kdl`) + scripts (`~/.config/niri/scripts/` : menus rofi, fonds d'écran, captures, audio…) |
+| `niri/` | config niri complète (`config.kdl`), clavier (`keyboard.kdl`), sorties écrans (`outputs.kdl`) + scripts (`~/.config/niri/scripts/` : menus rofi, fonds d'écran, captures, audio…) |
 | `.install/` | scripts d'installation et listes de paquets |
 | `nix/`, `flake.nix` | support NixOS / home-manager (expérimental) |
 | `.data/` | thèmes, templates matugen, tsu-cli, fonds par défaut |

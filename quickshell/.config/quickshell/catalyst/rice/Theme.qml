@@ -105,9 +105,9 @@ Singleton {
     readonly property color glass: Qt.alpha(surfaceContainer, glassAlpha)
 
     // lignes : blanc translucide → s'adapte à toutes les palettes sombres
-    readonly property color border: Qt.alpha(ink, 0.075)
-    readonly property color borderStrong: Qt.alpha(ink, 0.14)
-    readonly property color divider: Qt.alpha(ink, 0.06)
+    readonly property color border: Qt.alpha(ink, 0.085)
+    readonly property color borderStrong: Qt.alpha(ink, 0.155)
+    readonly property color divider: Qt.alpha(ink, 0.065)
 
     // états interactifs (couches posées sur un fond)
     readonly property color stateHover: Qt.alpha(ink, 0.06)

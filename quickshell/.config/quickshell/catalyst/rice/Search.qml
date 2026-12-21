@@ -12,6 +12,8 @@ import Quickshell.Io
  *   texte     applications (recherche floue + fréquence d'usage) puis commandes
  *   =expr     calculatrice (Entrée copie le résultat)
  *   >cmd      commande shell dans le terminal
+ *   ;texte    emoji picker (Entrée copie le glyphe)
+ *   ?texte    recherche web dans le navigateur
  *   :texte    commandes Catalyst uniquement (panneaux, thèmes, outils)
  *
  * Résultat : { kind, title, subtitle, icon (material) | appId, action() }
@@ -22,7 +24,7 @@ Singleton {
     property string query: ""
     property int selected: 0
     property var results: []
-    readonly property string mode: query.startsWith("=") ? "calc" : (query.startsWith(">") ? "shell" : (query.startsWith(":") ? "cmd" : "app"))
+    readonly property string mode: query.startsWith("=") ? "calc" : (query.startsWith(">") ? "shell" : (query.startsWith(":") ? "cmd" : (query.startsWith(";") ? "emoji" : (query.startsWith("?") ? "web" : "app"))))
 
     // fréquence : { appId: { n, last } }
     property var usage: ({})
@@ -89,6 +91,8 @@ Singleton {
             { id: "sched60", title: "Éteindre dans 1 h", subtitle: "Extinction programmée (annulable)", icon: "timer", kw: "shutdown timer minuterie extinction programmee heure", action: () => { SessionCtl.schedule(60); PanelService.hide(); } },
             { id: "schedcancel", title: SessionCtl.scheduled ? "Annuler l'extinction programmée" : "Aucune extinction programmée", subtitle: SessionCtl.scheduled ? "Dans " + SessionCtl.remainingText : "", icon: "timer_off", kw: "annuler cancel shutdown extinction", action: () => SessionCtl.cancelSchedule() },
             { id: "updates", title: "Mettre à jour le système", subtitle: SessionCtl.updates > 0 ? SessionCtl.updates + " mises à jour" : "cachyos-update", icon: "system_update_alt", kw: "update mise a jour pacman paru cachyos", action: () => SessionCtl.update(false) },
+            { id: "power-profile", title: "Profil d'énergie : " + Power.current.label, subtitle: "Économie → Équilibré → Performance", icon: Power.current.icon, kw: "power profil energie performance economie batterie powerprofiles", action: () => Power.cycle() },
+            { id: "wall-random", title: "Fond d'écran aléatoire", subtitle: "Tirer un mur au hasard", icon: "casino", kw: "wallpaper fond ecran aleatoire random hasard shuffle mur", action: later(Quickshell.env("HOME") + "/.config/niri/scripts/wallpaper.sh random") },
             { id: "game", title: GameMode.active ? "Quitter le mode jeu" : "Mode jeu", subtitle: "NPD, éveillé, profil Performance", icon: "sports_esports", kw: "game jeu gaming gamemode performance", action: () => GameMode.toggle() },
             { id: "lock", title: "Verrouiller", subtitle: "hyprlock", icon: "lock", kw: "lock verrouiller", action: sh("loginctl lock-session") },
             { id: "power", title: "Session", subtitle: "Veille, redémarrer, éteindre", icon: "power_settings_new", kw: "power shutdown reboot logout eteindre", action: panel("power") },
@@ -103,6 +107,180 @@ Singleton {
         }
         list.push({ id: "theme-auto", title: "Thème : Material You", subtitle: "Couleurs tirées du fond d'écran", icon: "auto_awesome", kw: "theme matugen auto wallpaper", action: () => Themes.setAuto() });
         return list;
+    }
+
+    // ------------------------------------------------------------------
+    // Emoji (picker « ; ») — glyphe|mots-clés
+    // ------------------------------------------------------------------
+    readonly property var emojiSet: [
+        "😀|sourire heureux smile happy", "😃|sourire joyeux happy", "😄|sourire content smile",
+        "😁|sourire dents grin", "😆|rire sourire laughing", "😅|sueur rire sweat",
+        "😂|larmes joie rire tears joy", "🤣|mdr rire mort rofl", "😊|content sourire timide blush",
+        "😇|ange innocent halo", "🙂|leger sourire slight", "🙃|renverse upside down",
+        "😉|clin oeil wink", "😌|soulage calme relief", "😍|amour yeux coeur love",
+        "🥰|amoureux adorer love", "😘|bisou baiser kiss", "😗|bisou kiss",
+        "😙|bisou souriant kiss", "😚|bisou timide kiss", "😋|miam delicieux savourer yummy",
+        "😛|langue tirer tongue", "😝|langue yeux fermes tongue", "😜|clin langue wink tongue",
+        "🤪|fou dingue zany", "🤨|sourcil doute eyebrow", "🧐|monocle analyser inspect",
+        "🤓|nerd lunettes geek", "😎|cool lunettes soleil", "🥸|deguisement disguise",
+        "🤩|etoiles admiration starstruck", "🥳|fete party feter", "😏|malin sourire smirk",
+        "😒|blase agace unamused", "😞|decu decu sad", "😔|pensif triste pensive",
+        "😟|inquiet soucieux worried", "😕|confus perplexe confused", "🙁|triste leger frown",
+        "😣|perseverant struggle", "😖|confus frustration", "😫|fatigue epuise tired",
+        "😩|epuise las weary", "🥺|suppliant yeux puppy", "😢|pleure larme cry",
+        "😭|sanglote pleurs sob", "😤|souffle victoire triumph", "😠|en colere angry",
+        "😡|furieux rage furious", "🤬|jure insulte swear", "🤯|tete explose mind blown",
+        "😳|rougit gene flushed", "🥵|chaud sueur hot", "🥶|froid glace cold",
+        "😱|terreur cri scream", "😨|peur effraye fearful", "😰|anxieux sueur anxious",
+        "😥|decu sueur sad sweat", "😓|sueur gene sweat", "🤗|calin câlin hug",
+        "🤔|reflechit pense think", "🤭|rire cache oops", "🤫|chut silence shush",
+        "🤥|menteur mensonge liar", "😶|sans voix muet speechless", "😐|neutre neutral",
+        "😑|sans expression blank", "😬|gené grimace", "🙄|leve yeux roll eyes",
+        "😯|surpris hush", "😦|surpris frown", "😧|angoisse anguished",
+        "😮|bouche ouverte surpris open mouth", "😲|etonne astonish", "🥱|baille bâille yawn",
+        "😴|dort sommeil sleep", "🤤|bave drool", "😪|somnolent sleepy",
+        "😵|etourdi tournis dizzy", "🤐|ferme bouche zipper", "🥴|ivre emeche woozy",
+        "🤢|nausee degoute nausea", "🤮|vomit vomir", "🤧|eternue sneeze",
+        "😷|masque malade mask", "🤒|malade fievre sick", "🤕|blesse bandage hurt",
+        "🤑|argent riche money", "🤠|cowboy chapeau", "😈|diable sourire devil",
+        "👿|diable colere imp", "👻|fantome halloween ghost", "💀|mort crane skull",
+        "👽|extraterrestre alien", "🤖|robot ia bot", "💩|caca crotte poop",
+        "👍|pouce haut bien ok like", "👎|pouce bas non dislike", "👌|parfait ok perfect",
+        "✌️|paix victoire peace", "🤞|doigts croises chance", "🤟|amour signe love",
+        "🤘|rock cornes metal", "🤙|appel call shaka", "👈|gauche pointer left",
+        "👉|droite pointer right", "👆|haut pointer up", "👇|bas pointer down",
+        "☝️|index haut point", "✋|main stop", "🤚|main levee", "🖐|main doigts",
+        "🖖|vulcain spock", "👋|salut coucou wave", "🤝|poignee main deal",
+        "🙏|priere merci please", "💪|muscle force strong", "🖕|doigt honneur",
+        "✍️|ecrire writing", "💅|ongles manucure nails",
+        "❤️|coeur amour rouge heart", "🧡|coeur orange", "💛|coeur jaune",
+        "💚|coeur vert", "💙|coeur bleu", "💜|coeur violet", "🖤|coeur noir",
+        "🤍|coeur blanc", "🤎|coeur brun", "💔|coeur brise broken", "❣️|coeur exclamation",
+        "💕|deux coeurs", "💞|coeurs tournants", "💓|coeur battant", "💗|coeur grandissant",
+        "💖|coeur etincelant", "💘|coeur fleche cupidon", "💝|coeur cadeau", "💟|coeur decor",
+        "✅|valide ok coche check", "❌|non croix faux cross", "⚠️|attention warning",
+        "❗|exclamation important", "❓|question", "💯|cent parfait 100",
+        "🔥|feu flamme fire chaud", "✨|etincelles brillant sparkles", "⭐|etoile star",
+        "🌟|etoile brillante", "💫|tourbillon dizzy", "⚡|eclair foudre lightning",
+        "💥|explosion boom", "💤|dodo sommeil zzz", "🎉|fete confettis party",
+        "🎊|confettis fete", "🎁|cadeau gift", "🏆|trophee trophy", "🥇|medaille or gold",
+        "🚀|fusee lancement rocket", "🛠|outils reparer tools", "🔧|cle wrench",
+        "🔨|marteau hammer", "⚙️|engrenage reglages gear", "🧰|boite outils toolbox",
+        "🖥|ecran bureau desktop", "💻|portable laptop", "⌨️|clavier keyboard",
+        "🖱|souris mouse", "📱|telephone mobile", "🔋|batterie battery",
+        "🔌|prise power plug", "💡|ampoule idee idea", "🔍|loupe chercher search",
+        "🔎|loupe droite", "📌|punaises pin", "📍|position pin", "📎|trombone clip",
+        "📝|note ecrire memo", "✏️|crayon pencil", "📚|livres books",
+        "🔒|verrouille lock", "🔓|deverrouille unlock", "🔑|cle key", "🗝|vieille cle",
+        "🛡|bouclier securite shield", "⚔️|epees croisees swords", "🗡|dague dagger",
+        "🔫|pistolet gun", "💣|bombe bomb", "🧨|petard dynamite",
+        "☀️|soleil sun", "🌤|soleil nuage", "⛅|nuage soleil", "🌥|couvert",
+        "☁️|nuage cloud", "🌦|pluie soleil", "🌧|pluie rain", "⛈|orage storm",
+        "🌩|foudre nuage", "🌨|neige nuage", "❄️|flocon neige snow", "☃️|bonhomme neige",
+        "⛄|bonhomme neige", "🌬|vent wind", "💨|courant d'air dash", "🌪|tornade tornado",
+        "🌫|brouillard fog", "🌈|arc en ciel rainbow", "☂️|parapluie umbrella",
+        "☔|pluie parapluie", "💧|goutte eau drop", "🌊|vague ocean wave",
+        "🌙|lune croissant moon", "🌛|lune visage", "🌜|lune visage", "🌕|pleine lune",
+        "🌑|nouvelle lune", "🌒|lune croissante", "🌓|premier quartier", "🌔|lune gibbeuse",
+        "🌖|lune gibbeuse", "🌗|dernier quartier", "🌘|lune decroissante", "🌚|nouvelle lune visage",
+        "🌝|pleine lune visage", "🌠|etoile filante shooting", "☄️|comete",
+        "🔭|telescope", "🌍|terre europe afrique", "🌎|terre ameriques", "🌏|terre asie",
+        "🌋|volcan", "🏔|montagne neige", "⛰|montagne", "🗻|mont fuji",
+        "🏕|camping tente", "🏖|plage plage", "🏝|ile deserte", "🌅|lever soleil",
+        "🌄|lever montagne", "🌇|coucher soleil ville", "🌆|ville crepuscule",
+        "🏙|ville buildings", "🌃|nuit ville", "🌌|voie lactee galaxy",
+        "🍎|pomme apple", "🍊|orange mandarine", "🍋|citron lemon", "🍌|banane banana",
+        "🍉|pasteque watermelon", "🍇|raisin grapes", "🍓|fraise strawberry",
+        "🫐|myrtilles blueberries", "🍒|cerises cherry", "🍑|peche peach",
+        "🥭|mangue mango", "🍍|ananas pineapple", "🥥|noix coco coconut",
+        "🥝|kiwi", "🍅|tomate tomato", "🥑|avocat avocado", "🥦|brocoli",
+        "🌽|mais corn", "🥕|carotte carrot", "🍞|pain bread", "🥐|croissant",
+        "🧀|fromage cheese", "🍖|viande meat", "🍗|poulet chicken", "🍔|burger",
+        "🍟|frites fries", "🍕|pizza", "🌮|taco", "🌯|burrito", "🍜|nouilles ramen",
+        "🍣|sushi", "🍱|bento", "🍚|riz rice", "🍙|onigiri", "🍥|narutomaki",
+        "🍦|glace ice cream", "🍧|granite", "🍨|glace", "🍩|donut beignet",
+        "🍪|cookie biscuit", "🎂|gateau anniversaire cake", "🍰|part gateau",
+        "🧁|cupcake", "🍫|chocolat chocolate", "🍬|bonbon candy", "🍭|sucette lollipop",
+        "☕|cafe coffee", "🍵|the tea", "🧋|bubble tea", "🍺|biere beer",
+        "🍻|bieres cheers", "🍷|vin wine", "🥂|champagne toast", "🥃|whisky",
+        "🍸|cocktail", "🐶|chien chiot dog", "🐱|chat chaton cat", "🐭|souris mouse",
+        "🐹|hamster", "🐰|lapin rabbit", "🦊|renard fox", "🐻|ours bear",
+        "🐼|panda", "🐨|koala", "🐯|tigre tiger", "🦁|lion", "🐮|vache cow",
+        "🐷|cochon pig", "🐸|grenouille frog", "🐵|singe monkey", "🙈|singe yeux caches",
+        "🙉|singe oreilles", "🙊|singe bouche", "🐔|poule chicken", "🐧|pingouin penguin",
+        "🐦|oiseau bird", "🐤|poussin chick", "🦆|canard duck", "🦅|aigle eagle",
+        "🦉|hibou owl", "🦇|chauve souris bat", "🐺|loup wolf", "🐗|sanglier boar",
+        "🐴|cheval horse", "🦄|licorne unicorn", "🐝|abeille bee", "🐛|chenille bug",
+        "🦋|papillon butterfly", "🐌|escargot snail", "🐞|coccinelle ladybug",
+        "🐜|fourmi ant", "🕷|araignee spider", "🦂|scorpion", "🐢|tortue turtle",
+        "🐍|serpent snake", "🦎|lezard lizard", "🐙|poulpe octopus", "🦑|calmar squid",
+        "🦐|crevette shrimp", "🦞|homard lobster", "🦀|crabe crab", "🐡|poisson globe",
+        "🐠|poisson tropical", "🐟|poisson fish", "🐬|dauphin dolphin", "🐳|baleine whale",
+        "🐋|baleine", "🦈|requin shark", "🐊|crocodile", "🐅|tigre",
+        "🐆|leopard", "🦓|zebre zebra", "🦍|gorille gorilla", "🐘|elephant",
+        "🦏|rhinoceros", "🦛|hippopotame", "🐪|dromadaire camel", "🐫|chameau",
+        "🦒|girafe giraffe", "🦘|kangourou", "🐄|vache", "🐎|cheval galop",
+        "🐖|cochon", "🐑|mouton sheep", "🦙|lama", "🐐|chevre goat",
+        "🦌|cerf deer", "🐕|chien", "🐈|chat", "🐓|coq", "🦃|dinde turkey",
+        "🦚|paon peacock", "🦜|perroquet parrot", "🦢|cygne swan", "🕊|colombe dove",
+        "🐇|lapin", "🦝|raton laveur raccoon", "🦔|herisson hedgehog",
+        "🚗|voiture car", "🚕|taxi", "🚙|suv", "🚌|bus", "🚎|tram",
+        "🏎|course racing", "🚓|police", "🚑|ambulance", "🚒|pompiers fire",
+        "🚐|van", "🚚|camion truck", "🚛|poids lourd", "🚜|tracteur tractor",
+        "🛴|trottinette scooter", "🚲|velo bike", "🛵|scooter", "🏍|moto",
+        "✈️|avion plane", "🛫|decollage takeoff", "🛬|atterrissage landing",
+        "🚁|helicoptere", "🚀|fusee", "🛸|ovni ufo", "🚂|locomotive train",
+        "🚆|train", "🚇|metro subway", "🚊|tramway", "🚉|gare station",
+        "⛽|essence fuel", "🚏|arret bus", "🗺|carte map", "🧭|boussole compass",
+        "🏟|stade stadium", "🏛|monument", "🏗|chantier crane", "🏘|maisons",
+        "🏚|maison abandonnee", "🏠|maison home", "🏡|maison jardin",
+        "🏢|immeuble office", "🏥|hopital hospital", "🏦|banque bank",
+        "🏨|hotel", "🏩|hotel love", "🏪|magasin shop", "🏫|ecole school",
+        "🏬|centre commercial", "🏭|usine factory", "🏯|chateau japonais",
+        "🏰|chateau castle", "💒|mariage wedding", "🗼|tour tokyo", "🗽|liberte statue",
+        "⛲|fontaine fountain", "⛩|torii sanctuaire",
+        "🎮|manette jeu game", "🕹|joystick", "🎲|de des dice", "🧩|puzzle",
+        "🎯|cible dard target", "🎳|bowling", "🎰|machine sous machine",
+        "🎨|palette art peinture", "🖌|pinceau brush", "🖍|craie crayon",
+        "🎤|micro chante sing", "🎧|casque headphones", "🎼|partition",
+        "🎵|note musique music", "🎶|notes musique", "🎹|piano", "🥁|batterie drum",
+        "🎷|saxophone", "🎺|trompette trumpet", "🎸|guitare guitar", "🎻|violon violin",
+        "📷|appareil photo camera", "📸|photo flash", "📹|camera video",
+        "🎥|camera cinema", "📽|projecteur", "🎬|clap cinema", "📺|television tv",
+        "📻|radio", "🎙|micro studio", "⏰|reveil alarm", "⏲|minuteur timer",
+        "⏱|chronometre stopwatch", "⌚|montre watch", "🧮|boulier abacus",
+        "💾|disquette save", "💿|cd", "📀|dvd", "🖨|imprimante printer",
+        "📠|fax", "☎️|telephone", "📞|telephone", "📟|pager", "📡|antenne satellite",
+        "🔦|torche flashlight", "🏮|lanterne", "🪔|lampe huile", "🧿|mauvais oeil",
+        "📿|chapelet", "💎|diamant gem",
+        "⏻|power bouton", "🔔|cloche notification bell", "🔕|cloche barree mute",
+        "📢|haut parleur annonce", "📣|megaphone", "🔇|muet mute", "🔊|son fort",
+        "🔉|son moyen", "🔈|son faible", "🎚|curseur slider", "🎛|boutons knobs",
+        "💬|bulle message chat", "💭|bulle pensee", "🗯|bulle colere",
+        "⏯|lecture pause", "⏸|pause", "⏹|stop", "⏭|suivant next", "⏮|precedent prev",
+        "⏩|avance rapide", "⏪|retour rapide", "🔀|aleatoire shuffle", "🔁|repeter repeat",
+        "🔂|repeter un", "🔃|rafraichir", "🔄|rafraichir", "➕|plus add", "➖|moins",
+        "➗|division", "✖️|multiplication", "♾|infini", "💲|dollar", "💶|euro",
+        "💷|livre", "💴|yen", "💰|argent money bag", "💳|carte bancaire card",
+        "🧾|recu facture receipt", "📈|hausse growth", "📉|baisse decline",
+        "📊|graphique chart",
+        "⚽|football foot", "🏀|basket", "🏈|football americain", "⚾|baseball",
+        "🥎|softball", "🎾|tennis", "🏐|volley", "🏉|rugby", "🥏|frisbee",
+        "🎱|billard billiard", "🏓|ping pong", "🏸|badminton", "🏒|hockey",
+        "🏑|hockey gazon", "🥍|lacrosse", "🏏|cricket", "🥊|boxe boxing",
+        "🥋|arts martiaux", "🥅|but goal", "⛳|golf", "🏹|arc tir arrow",
+        "🎣|peche fishing", "🤿|plongee diving", "🥽|lunettes goggles",
+        "🎿|ski", "🛷|luge sled", "🏂|snowboard", "🏋️|halterophilie weightlift",
+        "🤸|gymnastique", "⛹️|basket dribble", "🤺|escrime fence", "🤾|handball",
+        "🏌️|golf swing", "🏇|course cheval", "🧘|meditation yoga", "🏄|surf",
+        "🏊|natation swim", "🤽|water polo", "🚣|rame rowing", "🧗|escalade climb"
+    ]
+
+    function emojiResult(entry, score) {
+        return { kind: "emoji", id: "emoji:" + entry.ch, emoji: entry.ch, title: entry.kw, subtitle: "Copier dans le presse-papiers", icon: "", score: score, action: () => {
+            Quickshell.execDetached(["bash", "-c", "printf '%s' \"$1\" | wl-copy", "_", entry.ch]);
+            PanelService.hide();
+        } };
     }
 
     // ------------------------------------------------------------------
@@ -257,6 +435,35 @@ Singleton {
             const cmd = raw.slice(1).trim();
             if (cmd.length)
                 out.push({ kind: "shell", id: "shell", title: cmd, subtitle: "Exécuter dans le terminal", icon: "terminal", score: 999, action: () => { PanelService.hide(); Launch.app(["alacritty", "--hold", "-e", "bash", "-lc", cmd]); } });
+            results = out;
+            selected = 0;
+            return;
+        }
+
+        if (mode === "emoji") {
+            const q = raw.slice(1).trim().toLowerCase();
+            const hits = [];
+            for (let i = 0; i < emojiSet.length; i++) {
+                const s = emojiSet[i];
+                const p = s.indexOf("|");
+                const ch = s.slice(0, p);
+                const kw = s.slice(p + 1);
+                const sc = q.length ? Math.max(fuzzy(kw, q), ch === q ? 999 : 0) : 1;
+                if (sc > 0)
+                    hits.push({ ch: ch, kw: kw, score: sc, i: i });
+            }
+            hits.sort((a, b) => b.score - a.score || a.i - b.i);
+            for (let i = 0; i < Math.min(60, hits.length); i++)
+                out.push(emojiResult(hits[i], hits[i].score));
+            results = out;
+            selected = 0;
+            return;
+        }
+
+        if (mode === "web") {
+            const q = raw.slice(1).trim();
+            if (q.length)
+                out.push({ kind: "web", id: "web", title: q, subtitle: "Rechercher sur le web — DuckDuckGo", icon: "travel_explore", score: 999, action: () => { PanelService.hide(); Quickshell.execDetached(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(q)]); } });
             results = out;
             selected = 0;
             return;

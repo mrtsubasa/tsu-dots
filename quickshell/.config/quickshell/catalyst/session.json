@@ -1,0 +1,20 @@
+{
+  "dm": "sddm",
+  "sddmTheme": "Fluent-5.0",
+  "loginBg": "",
+  "locker": "hyprlock",
+  "lockBg": "",
+  "lockBlurPasses": 2,
+  "lockBlurSize": 5,
+  "lockBrightness": 0.78,
+  "lockContrast": 0.94,
+  "lockFont": "Space Grotesk",
+  "idleEnabled": true,
+  "idleDimEnabled": true,
+  "idleDpmsEnabled": true,
+  "idleSuspendEnabled": true,
+  "idleDim": 300,
+  "idleLock": 600,
+  "idleDpms": 900,
+  "idleSuspend": 1800
+}

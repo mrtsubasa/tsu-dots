@@ -1,27 +1,27 @@
 /* COLORS:BEGIN — généré par matugen, ne pas éditer */
 /* GÉNÉRÉ PAR MATUGEN — couleurs GTK (système + Thunar glassmorphism) */
 
-@define-color accent_bg_color #bfc2ff;
-@define-color accent_color #bfc2ff;
-@define-color accent_fg_color #0200ac;
-@define-color window_bg_color #12131b;
-@define-color window_fg_color #e3e1ee;
-@define-color view_bg_color #12131b;
-@define-color view_fg_color #e3e1ee;
-@define-color headerbar_bg_color #1f1f28;
-@define-color headerbar_fg_color #e3e1ee;
-@define-color card_bg_color #1f1f28;
-@define-color card_fg_color #e3e1ee;
-@define-color popover_bg_color #1f1f28;
-@define-color popover_fg_color #e3e1ee;
+@define-color accent_bg_color #c0c1ff;
+@define-color accent_color #c0c1ff;
+@define-color accent_fg_color #0a00ab;
+@define-color window_bg_color #12131c;
+@define-color window_fg_color #e3e1ef;
+@define-color view_bg_color #12131c;
+@define-color view_fg_color #e3e1ef;
+@define-color headerbar_bg_color #1f1f29;
+@define-color headerbar_fg_color #e3e1ef;
+@define-color card_bg_color #1f1f29;
+@define-color card_fg_color #e3e1ef;
+@define-color popover_bg_color #1f1f29;
+@define-color popover_fg_color #e3e1ef;
 
 /* Thunar RAKUZAN glassmorphism */
-@define-color thunar_bg #12131b;
+@define-color thunar_bg #12131c;
 @define-color thunar_sidebar #1b1b24;
-@define-color thunar_accent #bfc2ff;
-@define-color thunar_gold #f8acff;
-@define-color thunar_text #e3e1ee;
-@define-color thunar_text_muted #c6c5d8;
-@define-color text #e3e1ee;
-@define-color text-main #e3e1ee;
+@define-color thunar_accent #c0c1ff;
+@define-color thunar_gold #fdaaff;
+@define-color thunar_text #e3e1ef;
+@define-color thunar_text_muted #c6c4d9;
+@define-color text #e3e1ef;
+@define-color text-main #e3e1ef;
 /* COLORS:END */

@@ -176,18 +176,143 @@ Singleton {
         p.running = true;
     }
 
+    // ---- la voix d'un pote à copier, et le coach micro (moteur v28) ----
+    readonly property string refScript: Quickshell.env("HOME") + "/.config/quickshell/catalyst/scripts/sono-ref.py"
+    readonly property string coachScript: Quickshell.env("HOME") + "/.config/quickshell/catalyst/scripts/sono-coach.py"
+    readonly property var voiceRefs: state && state.voiceRefs ? state.voiceRefs : []
+    property string refBusy: ""          // "" | record | import
+    readonly property int refSeconds: 20
+    property real refLeft: 0
+    property string refResult: ""
+    property string refError: ""
+    property bool coachBusy: false
+    property bool coachClaude: false
+    property int coachRounds: 0
+    property var coachFeedback: []      // [{id, label}]
+    property string coachMessage: ""
+    property string coachTip: ""
+    property string coachError: ""
+
+    // Un script qui répond une ligne JSON ; `done` la reçoit (ou une erreur).
+    Component {
+        id: jsonC
+        Process {
+            id: jp
+            property string buf: ""
+            property var done: null
+            stdout: SplitParser { onRead: data => jp.buf += data }
+            onExited: {
+                let r = null;
+                try { r = JSON.parse(jp.buf); } catch (e) {}
+                if (jp.done)
+                    jp.done(r || { ok: false, error: "Le script n'a rien répondu." });
+                destroy();
+            }
+        }
+    }
+    function runJson(cmd, done) {
+        const p = jsonC.createObject(root, { command: cmd, done: done });
+        p.running = true;
+    }
+
+    function refDone(r) {
+        refBusy = "";
+        refError = r.ok ? "" : (r.error || "Échec");
+        refResult = r.ok ? r.name + " : " + r.summary + (r.used ? ". Ton micro est calé dessus." : ". Fais l'analyse de ta voix pour t'en servir.") : "";
+    }
+    function recordRef(name) {
+        if (refBusy.length || !name.length)
+            return;
+        refBusy = "record";
+        refLeft = refSeconds;
+        refResult = "";
+        refError = "";
+        runJson([refScript, "record", name, String(refSeconds)], refDone);
+    }
+    Timer {
+        interval: 250
+        repeat: true
+        running: root.refBusy === "record"
+        onTriggered: root.refLeft = Math.max(0, root.refLeft - 0.25)
+    }
+    Process {
+        id: refPick
+        property string buf: ""
+        property string name: ""
+        command: ["zenity", "--file-selection", "--title=Voix de " + refPick.name + " (WAV)", "--file-filter=WAV | *.wav *.WAV"]
+        stdout: SplitParser { onRead: data => refPick.buf += data }
+        onExited: code => {
+            const path = refPick.buf.trim();
+            refPick.buf = "";
+            if (code === 0 && path.length) {
+                root.refBusy = "import";
+                root.runJson([root.refScript, "import", refPick.name, path], root.refDone);
+            }
+        }
+    }
+    function importRef(name) {
+        if (refBusy.length || !name.length || refPick.running)
+            return;
+        refResult = "";
+        refError = "";
+        refPick.name = name;
+        refPick.running = true;
+    }
+
+    function coachRefresh() {
+        runJson([coachScript, "status"], r => {
+            if (!r.ok)
+                return;
+            coachClaude = r.claude;
+            coachRounds = r.rounds;
+            coachFeedback = r.feedback;
+        });
+    }
+    function coachDone(r) {
+        coachBusy = false;
+        coachError = r.ok ? "" : (r.error || "Échec");
+        coachMessage = r.ok ? r.message : "";
+        coachTip = r.ok ? (r.tip || "") : "";
+        coachRefresh();
+    }
+    function coach(ids, note) {
+        if (coachBusy || (!ids.length && !note.length))
+            return;
+        coachBusy = true;
+        coachError = "";
+        runJson([coachScript, "tune"].concat(ids).concat(note.length ? ["--note", note] : []), coachDone);
+    }
+    function coachUndo() {
+        if (!coachBusy)
+            runJson([coachScript, "undo"], coachDone);
+    }
+    function coachReset() {
+        if (!coachBusy)
+            runJson([coachScript, "reset"], coachDone);
+    }
+    onTabChanged: if (tab === "micro") coachRefresh()
+
     // ---- applis qui jouent du son, et dans quelle tranche de VoxMix ----
     readonly property string routeScript: Quickshell.env("HOME") + "/.config/quickshell/catalyst/scripts/sono-route.py"
     readonly property var appStrips: state && state.appStrips ? state.appStrips : []
     property int appSlot: -1            // tranche réglée dans l'onglet Applis (-1 = la première)
     property var appStreams: []
+    property var appOutputs: []         // haut-parleurs réels, pour envoyer une appli hors de la sono
+    property var appRecorders: []       // applis qui écoutent un micro (Discord, Sober…)
+    property var appMics: []            // micros VoxMix (Appels, Jeux, Stream) puis les vrais, sans traitement
     Process {
         id: routeProc
         property string buf: ""
         command: [root.routeScript, "list"]
         stdout: SplitParser { onRead: data => routeProc.buf += data }
         onExited: {
-            try { root.appStreams = JSON.parse(routeProc.buf); } catch (e) {}
+            try {
+                const r = JSON.parse(routeProc.buf);
+                root.appStreams = r.apps || [];
+                root.appOutputs = r.outputs || [];
+                root.appRecorders = r.recorders || [];
+                root.appMics = r.mics || [];
+            } catch (e) {}
             routeProc.buf = "";
         }
     }
@@ -210,6 +335,34 @@ Singleton {
     function moveApp(index, sink) {
         const p = moveC.createObject(root, { command: [routeScript, "move", String(index), sink] });
         p.running = true;
+    }
+    function moveMic(index, source) {
+        const p = moveC.createObject(root, { command: [routeScript, "move-mic", String(index), source] });
+        p.running = true;
+    }
+
+    // Une appli ouvre un micro : elle retrouve celui qu'on lui a choisi, un jeu part sur VoxMix Jeux.
+    Process {
+        id: micWatch
+        running: true
+        command: ["pactl", "subscribe"]
+        stdout: SplitParser {
+            onRead: data => {
+                if (data.indexOf("'new' on source-output") >= 0)
+                    micAutoDelay.restart();
+            }
+        }
+        onExited: micWatchRetry.start()
+    }
+    Timer {
+        id: micWatchRetry
+        interval: 5000
+        onTriggered: micWatch.running = true
+    }
+    Timer {
+        id: micAutoDelay
+        interval: 400
+        onTriggered: moveC.createObject(root, { command: [root.routeScript, "auto"] }).running = true
     }
 
     // ---- correction du casque : importer un ParametricEQ.txt d'AutoEQ ----

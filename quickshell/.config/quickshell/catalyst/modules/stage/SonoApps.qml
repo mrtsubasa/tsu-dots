@@ -146,48 +146,136 @@ ColumnLayout {
         }
     }
 
-    // Qui joue où : chaque appli et la tranche qui la reçoit.
+    // Qui joue où : chaque appli et sa sortie, tranche de la sono (effets) ou haut-parleur direct.
     SonoSection {
-        visible: apps.strips.length > 0
         title: "Qui joue où"
-        hint: Sono.appStreams.length ? "Clique une tranche pour y envoyer l'appli : elle s'en souvient la prochaine fois." : "Aucune appli ne joue de son en ce moment."
+        hint: Sono.appStreams.length ? "Tranche = passe par la sono et ses effets. Haut-parleur = sort direct, sans effets. L'appli s'en souvient la prochaine fois." : "Aucune appli ne joue de son en ce moment."
         Repeater {
             model: Sono.appStreams
-            RowLayout {
+            ColumnLayout {
                 id: appRow
                 required property var modelData
                 readonly property var at: apps.stripOf(modelData.sink)
-                Layout.fillWidth: true
-                spacing: 10
-                AppIcon {
-                    Layout.preferredWidth: 28
-                    Layout.preferredHeight: 28
-                    size: 28
-                    iconName: appRow.modelData.icon
-                    appId: appRow.modelData.icon
-                    label: appRow.modelData.app
+                readonly property var out: {
+                    for (let i = 0; i < Sono.appOutputs.length; i++)
+                        if (Sono.appOutputs[i].name === modelData.sink)
+                            return Sono.appOutputs[i];
+                    return null;
                 }
-                ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 6
+                RowLayout {
                     Layout.fillWidth: true
-                    spacing: 0
-                    Txt { Layout.fillWidth: true; role: "label"; elide: Text.ElideRight; text: appRow.modelData.app }
-                    Txt {
+                    spacing: 10
+                    AppIcon {
+                        Layout.preferredWidth: 28
+                        Layout.preferredHeight: 28
+                        size: 28
+                        iconName: appRow.modelData.icon
+                        appId: appRow.modelData.icon
+                        label: appRow.modelData.app
+                    }
+                    ColumnLayout {
                         Layout.fillWidth: true
-                        role: "caption"
-                        color: appRow.at ? Theme.textSub : Theme.warning
-                        elide: Text.ElideRight
-                        text: appRow.at ? (appRow.modelData.media && appRow.modelData.media !== appRow.modelData.app ? appRow.modelData.media : "dans " + apps.stripLabel(appRow.at)) : "hors de la sono : pas d'effets"
+                        spacing: 0
+                        Txt { Layout.fillWidth: true; role: "label"; elide: Text.ElideRight; text: appRow.modelData.app }
+                        Txt {
+                            Layout.fillWidth: true
+                            role: "caption"
+                            color: appRow.at || appRow.out ? Theme.textSub : Theme.warning
+                            elide: Text.ElideRight
+                            text: appRow.at ? "dans " + apps.stripLabel(appRow.at) + (appRow.modelData.media && appRow.modelData.media !== appRow.modelData.app ? " · " + appRow.modelData.media : "")
+                                : appRow.out ? "direct sur " + appRow.out.label + " · sans effets"
+                                : "sortie inconnue (" + (appRow.modelData.sink || "?") + ")"
+                        }
                     }
                 }
-                Repeater {
-                    model: apps.strips
-                    Button {
-                        required property var modelData
-                        height_: 30
-                        text: apps.stripLabel(modelData)
-                        variant: appRow.modelData.sink === modelData.node ? "primary" : "secondary"
-                        disabled: !Sono.running
-                        onClicked: Sono.moveApp(appRow.modelData.index, modelData.node)
+                Flow {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 38
+                    spacing: 6
+                    Repeater {
+                        model: Sono.running ? apps.strips : []
+                        Button {
+                            required property var modelData
+                            height_: 30
+                            icon: "tune"
+                            text: apps.stripLabel(modelData)
+                            variant: appRow.modelData.sink === modelData.node ? "primary" : "secondary"
+                            onClicked: Sono.moveApp(appRow.modelData.index, modelData.node)
+                        }
+                    }
+                    Repeater {
+                        model: Sono.appOutputs
+                        Button {
+                            required property var modelData
+                            height_: 30
+                            icon: modelData.icon
+                            text: modelData.label
+                            variant: appRow.modelData.sink === modelData.name ? "primary" : "secondary"
+                            onClicked: Sono.moveApp(appRow.modelData.index, modelData.name)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Qui écoute quel micro : Discord sur Appels, les jeux sur Jeux (fait tout seul), ou le micro brut.
+    SonoSection {
+        title: "Qui écoute quel micro"
+        hint: Sono.appRecorders.length ? "Appels = ta voix réglée pour Discord. Jeux = plus forte et plus dense, silence propre entre les mots, pour le vocal à bas débit des jeux (Roblox…) : un jeu y va tout seul. Brut = sans aucun traitement. L'appli s'en souvient." : "Aucune appli n'écoute de micro en ce moment."
+        Repeater {
+            model: Sono.appRecorders
+            ColumnLayout {
+                id: recRow
+                required property var modelData
+                readonly property var mic: {
+                    for (let i = 0; i < Sono.appMics.length; i++)
+                        if (Sono.appMics[i].name === modelData.source)
+                            return Sono.appMics[i];
+                    return null;
+                }
+                Layout.fillWidth: true
+                spacing: 6
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+                    AppIcon {
+                        Layout.preferredWidth: 28
+                        Layout.preferredHeight: 28
+                        size: 28
+                        iconName: recRow.modelData.icon
+                        appId: recRow.modelData.icon
+                        label: recRow.modelData.app
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        Txt { Layout.fillWidth: true; role: "label"; elide: Text.ElideRight; text: recRow.modelData.app }
+                        Txt {
+                            Layout.fillWidth: true
+                            role: "caption"
+                            color: recRow.mic ? Theme.textSub : Theme.warning
+                            elide: Text.ElideRight
+                            text: recRow.mic ? "écoute " + recRow.mic.label : "micro inconnu (" + (recRow.modelData.source || "?") + ")"
+                        }
+                    }
+                }
+                Flow {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 38
+                    spacing: 6
+                    Repeater {
+                        model: Sono.appMics
+                        Button {
+                            required property var modelData
+                            height_: 30
+                            icon: modelData.icon
+                            text: modelData.label
+                            variant: recRow.modelData.source === modelData.name ? "primary" : "secondary"
+                            onClicked: Sono.moveMic(recRow.modelData.index, modelData.name)
+                        }
                     }
                 }
             }

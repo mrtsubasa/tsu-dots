@@ -131,7 +131,7 @@ FocusScope {
                         role: "mono"
                         font.pixelSize: 15
                         font.weight: Font.Bold
-                        text: Search.mode === "calc" ? "= " : (Search.mode === "shell" ? "$ " : (Search.mode === "cmd" ? ": " : "❯ "))
+                        text: Search.mode === "calc" ? "= " : (Search.mode === "shell" ? "$ " : (Search.mode === "cmd" ? ": " : (Search.mode === "emoji" ? "; " : (Search.mode === "web" ? "? " : "❯ "))))
                         color: Theme.accent2
                     }
                     TextInput {
@@ -172,7 +172,7 @@ FocusScope {
                             visible: consoleInput.text.length === 0
                             role: "mono"
                             font.pixelSize: 15
-                            text: "lancer…  = calc  > sh  : cmd"
+                            text: "lancer…  = calc  > sh  : cmd  ; emoji  ? web"
                             color: Theme.textFaint
                         }
                     }
@@ -186,8 +186,8 @@ FocusScope {
                 anchors.leftMargin: 16
                 anchors.rightMargin: 16
                 large: !root.compact
-                icon: Search.mode === "calc" ? "calculate" : (Search.mode === "shell" ? "terminal" : (Search.mode === "cmd" ? "bolt" : "search"))
-                placeholder: "Rechercher une application, une commande…  ( =  >  : )"
+                icon: Search.mode === "calc" ? "calculate" : (Search.mode === "shell" ? "terminal" : (Search.mode === "cmd" ? "bolt" : (Search.mode === "emoji" ? "mood" : (Search.mode === "web" ? "travel_explore" : "search"))))
+                placeholder: "Rechercher une application, une commande…  ( =  >  :  ;  ? )"
                 input.onTextChanged: if (!root.consoleMode) Search.setQuery(field.text)
                 input.Keys.onPressed: event => root.keyNav(event)
 
@@ -204,7 +204,7 @@ FocusScope {
                         id: modeTxt
                         anchors.centerIn: parent
                         role: "overline"
-                        text: Search.mode === "calc" ? "calcul" : (Search.mode === "shell" ? "terminal" : "commandes")
+                        text: Search.mode === "calc" ? "calcul" : (Search.mode === "shell" ? "terminal" : (Search.mode === "emoji" ? "emoji" : (Search.mode === "web" ? "web" : "commandes")))
                         color: Theme.accent
                     }
                 }
@@ -323,11 +323,19 @@ FocusScope {
                             border.color: Theme.border
                             Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
                             Icon {
+                                visible: row.modelData.kind !== "emoji"
                                 anchors.centerIn: parent
                                 name: row.modelData.icon || "bolt"
                                 size: root.compact ? 14 : 18
                                 fill: row.current ? 1 : 0
                                 color: row.current ? Theme.onAccent : Theme.text
+                            }
+                            Text {
+                                visible: row.modelData.kind === "emoji"
+                                anchors.centerIn: parent
+                                text: row.modelData.emoji || ""
+                                font.family: "Noto Color Emoji"
+                                font.pixelSize: root.compact ? 17 : 21
                             }
                         }
                     }
@@ -446,11 +454,19 @@ FocusScope {
                         border.color: Theme.border
                         Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
                         Icon {
+                            visible: tile.modelData.kind !== "emoji"
                             anchors.centerIn: parent
                             name: tile.modelData.icon || "bolt"
                             size: Math.round(tile.iconSize * 0.45)
                             fill: tile.current ? 1 : 0
                             color: tile.current ? Theme.onAccent : Theme.text
+                        }
+                        Text {
+                            visible: tile.modelData.kind === "emoji"
+                            anchors.centerIn: parent
+                            text: tile.modelData.emoji || ""
+                            font.family: "Noto Color Emoji"
+                            font.pixelSize: Math.round(tile.iconSize * 0.55)
                         }
                     }
                 }
@@ -491,7 +507,7 @@ FocusScope {
             visible: Search.results.length === 0
             icon: "search_off"
             title: Search.query.length ? "Aucun résultat pour « " + Search.query + " »" : ""
-            text: "Astuce : = pour calculer, > pour une commande, : pour les commandes " + ShellCfg.brand + "."
+            text: "Astuce : = pour calculer, > pour une commande, ; pour un emoji, ? pour le web, : pour les commandes " + ShellCfg.brand + "."
         }
 
         // ---- pied ----

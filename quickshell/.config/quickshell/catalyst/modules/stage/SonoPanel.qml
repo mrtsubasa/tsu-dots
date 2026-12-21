@@ -376,6 +376,12 @@ FocusScope {
                         wrapMode: Text.WordWrap
                         text: Sono.assistError || Sono.assistResult || root.mic.assist || ""
                     }
+
+                    SonoCoach {
+                        Layout.fillWidth: true
+                        mic: root.mic
+                        st: root.st
+                    }
                 }
 
                 Divider { Layout.fillWidth: true }

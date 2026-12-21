@@ -15,8 +15,9 @@ Singleton {
     // Durées (ms)
     readonly property int instant: 90     // état pressé
     readonly property int fast: 140       // hover, couleur, bordure
-    readonly property int base: 200       // ouverture popover / toast
-    readonly property int slow: 260       // panneau plein (centre de contrôle, launcher)
+    readonly property int base: 180       // ouverture popover / toast
+    readonly property int std: base       // alias utilisé par les barres
+    readonly property int slow: 240       // panneau plein (centre de contrôle, launcher)
     readonly property int themeDuration: 400
     readonly property int hoverDock: 160
     readonly property int osdIn: 160
@@ -45,12 +46,12 @@ Singleton {
     // (le « feel » caelestia : dépliage avec léger dépassement élastique)
     // Désactivé automatiquement en mouvement réduit.
     property bool springPanels: !reduced
-    readonly property int springIn: 460            // durée d'entrée ressort
-    readonly property int springOut: 320           // sortie (sans rebond)
-    // spatial par défaut (0.38, 1.21, …) : le 1.21 > 1 crée le dépassement
-    readonly property var curveSpring: [0.38, 1.21, 0.22, 1, 1, 1]
+    readonly property int springIn: 420            // durée d'entrée ressort
+    readonly property int springOut: 300           // sortie (sans rebond)
+    // spatial par défaut (0.38, 1.14, …) : le 1.14 > 1 crée un léger dépassement
+    readonly property var curveSpring: [0.38, 1.14, 0.22, 1, 1, 1]
     // spatial rapide, rebond plus marqué (petits éléments)
-    readonly property var curveSpringFast: [0.42, 1.67, 0.21, 0.9, 1, 1]
+    readonly property var curveSpringFast: [0.42, 1.45, 0.21, 0.9, 1, 1]
 
     // Durée effective (reduced motion = quasi instantané, opacité seule)
     function dur(ms) {

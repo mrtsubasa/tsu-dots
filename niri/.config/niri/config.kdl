@@ -26,6 +26,10 @@ input {
     focus-follows-mouse max-scroll-amount="0%"
 }
 
+// --- CLAVIER ---
+// Disposition XKB, variante, options et répétition — géré par le Studio.
+include "keyboard.kdl"
+
 // --- SORTIES ÉCRANS ---
 // Adapte ce fichier à tes moniteurs (niri msg outputs pour les noms).
 // Les blocs ci-dessous correspondent à ma machine (DP-2 + HDMI-A-1).
@@ -105,9 +109,9 @@ spawn-at-startup "sh" "-c" "$HOME/.config/quickshell/catalyst/scripts/catalyst-s
 spawn-at-startup "sh" "-c" "$HOME/.config/dock/launch.sh"
 // swaync: Catalyst owns notifications when replaceWaybar is true
 spawn-at-startup "blueman-applet"
-spawn-at-startup "/usr/bin/netbird-ui" "--daemon-addr" "unix:///var/run/netbird/main.sock"
+// netbird-ui est lancé par ~/.config/autostart/netbird.desktop (pas de doublon)
 spawn-at-startup "sh" "-c" "$HOME/.config/niri/scripts/wallpaper.sh restore"
-spawn-at-startup "hypridle"
+spawn-at-startup "sh" "-c" "$HOME/.config/quickshell/catalyst/scripts/idle-run.sh"
 spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
 spawn-at-startup "wl-paste" "--type" "text" "--watch" "cliphist" "store"
 spawn-at-startup "wl-paste" "--type" "image" "--watch" "cliphist" "store"

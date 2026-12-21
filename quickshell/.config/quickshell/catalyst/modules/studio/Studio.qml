@@ -20,6 +20,9 @@ FocusScope {
         { id: "themes", label: "Thèmes", icon: "palette", desc: "Couleurs, effets, thèmes personnalisés" },
         { id: "wall", label: "Fond d'écran", icon: "wallpaper", desc: "Image par écran, sources" },
         { id: "fonts", label: "Polices", icon: "font_download", desc: "Polices du rice, taille du texte, applis GTK" },
+        { id: "keyboard", label: "Clavier", icon: "keyboard", desc: "Disposition, langue, variante, options, répétition" },
+        { id: "login", label: "Connexion", icon: "login", desc: "Gestionnaire, thème et fond de l'écran de connexion" },
+        { id: "lock", label: "Verrouillage", icon: "lock", desc: "Écran de verrouillage et inactivité" },
         { id: "bar", label: "Barre", icon: "toolbar", desc: "Style, éléments, ordre" },
         { id: "dock", label: "Dock", icon: "dock_to_bottom", desc: "Position, taille, applications" },
         { id: "desk", label: "Bureau", icon: "dashboard_customize", desc: "Widgets et disposition" },
@@ -74,7 +77,7 @@ FocusScope {
     readonly property var groups: [
         { label: "Apparence", ids: ["themes", "wall", "fonts"] },
         { label: "Espace de travail", ids: ["bar", "dock", "desk"] },
-        { label: "Système", ids: ["profile", "panels", "apps", "terminal", "shots", "profiles"] }
+        { label: "Système", ids: ["keyboard", "login", "lock", "profile", "panels", "apps", "terminal", "shots", "profiles"] }
     ]
     readonly property string themeLabel: Themes.active.length ? (Themes.byId(Themes.active) ? Themes.byId(Themes.active).label : Themes.active) : (Theme.mode === "auto" ? "Material You" : "Palette " + Palettes.current)
 
@@ -367,6 +370,9 @@ FocusScope {
                         case "themes": return "ThemesPage.qml";
                         case "wall": return "WallPage.qml";
                         case "fonts": return "FontsPage.qml";
+                        case "keyboard": return "KeyboardPage.qml";
+                        case "login": return "LoginPage.qml";
+                        case "lock": return "LockPage.qml";
                         case "bar": return "BarPage.qml";
                         case "dock": return "DockPage.qml";
                         case "desk": return "DeskPage.qml";

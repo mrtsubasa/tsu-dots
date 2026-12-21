@@ -51,9 +51,9 @@ Item {
         id: track
         anchors.fill: parent
         radius: Tokens.rMd
-        color: Theme.s3
+        color: Qt.alpha(Theme.text, 0.16)
         border.width: 1
-        border.color: Theme.border
+        border.color: Qt.alpha(Theme.text, 0.22)
         clip: true
 
         Rectangle {
@@ -61,8 +61,9 @@ Item {
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             anchors.left: parent.left
-            // ne descend jamais sous la taille de la pastille d'icône
-            width: Math.max(height, parent.width * root.frac)
+            // avec icône : ne descend jamais sous la pastille (icône lisible) ;
+            // sans icône : largeur exacte (valeurs faibles fidèles)
+            width: Math.max(root.icon.length > 0 ? height : 0, parent.width * root.frac)
             radius: parent.radius
             color: root.muted ? Theme.s4 : root.accent
             Behavior on width { enabled: !root.dragging; NumberAnimation { duration: Motion.dur(Motion.base); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.curveStd } }
@@ -73,10 +74,10 @@ Item {
                 anchors.right: parent.right
                 anchors.rightMargin: 7
                 anchors.verticalCenter: parent.verticalCenter
-                width: 3
-                height: parent.height * 0.42
-                radius: 1.5
-                color: Qt.alpha(root.muted ? Theme.text : Theme.onAccent, 0.55)
+                width: 4
+                height: parent.height * 0.46
+                radius: 2
+                color: Qt.alpha(root.muted ? Theme.text : Theme.onAccent, 0.9)
                 visible: fillBar.width > fillBar.height + 6
             }
         }
