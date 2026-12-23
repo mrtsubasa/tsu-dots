@@ -24,6 +24,19 @@ Scope {
             readonly property bool here: PanelService.onScreen(modelData)
             readonly property string want: here ? PanelService.active : ""
 
+            // verre dépoli (packs chrome.glassBlur) : flou sous la surface affichée
+            readonly property var surfaces: [cc, cal, media, voice, sysmon, launcher, clip, binds, containers, arsenal, companion, sono, vmSurface, proton, cam, dash, profileSurface, studio, power]
+            readonly property Item glassTarget: {
+                for (let i = 0; i < surfaces.length; i++)
+                    if (surfaces[i].shown)
+                        return surfaces[i];
+                return null;
+            }
+            BackgroundEffect.blurRegion: GlassRegion {
+                target: stage.glassTarget
+                radius: stage.glassTarget && stage.glassTarget.radius !== undefined ? stage.glassTarget.radius : Tokens.rXl
+            }
+
             readonly property bool anyShown: cc.shown || cal.shown || media.shown || power.shown || sysmon.shown || launcher.shown || studio.shown || clip.shown || binds.shown || containers.shown || arsenal.shown || sono.shown || vmSurface.shown || proton.shown || cam.shown || dash.shown || profileSurface.shown || voice.shown || companion.shown
             visible: anyShown
             color: "transparent"

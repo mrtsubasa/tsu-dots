@@ -119,7 +119,7 @@ FocusScope {
                     spacing: 0
                     Txt {
                         role: "overline"
-                        text: "// " + root.greet() + ", " + Identity.userName
+                        text: (Tokens.glassBlur ? "" : "// ") + root.greet() + ", " + Identity.userName
                         color: Theme.accent
                     }
                     RowLayout {

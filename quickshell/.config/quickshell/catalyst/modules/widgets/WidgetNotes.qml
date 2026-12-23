@@ -16,7 +16,7 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
-            Txt { role: "overline"; text: "// notes"; color: Theme.accent; Layout.fillWidth: true }
+            Txt { role: "overline"; text: (Tokens.glassBlur ? "" : "// ") + "notes"; color: Theme.accent; Layout.fillWidth: true }
             Txt { role: "caption"; text: edit.length + " car."; color: Theme.textFaint }
         }
 

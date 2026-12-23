@@ -35,9 +35,9 @@ Item {
         id: bg
         anchors.fill: parent
         radius: Tokens.rLg
-        color: tile.active ? Qt.tint(Qt.alpha(Theme.s2, 0.96), Qt.alpha(tile.accent, 0.14)) : Qt.alpha(Theme.s2, 0.96)
+        color: tile.active && !Tokens.glassBlur ? Qt.tint(Tokens.groupFill, Qt.alpha(tile.accent, 0.14)) : Tokens.groupFill
         border.width: 1
-        border.color: tile.activeFocus ? Theme.focusRing : (tile.active ? Qt.alpha(tile.accent, 0.45) : Theme.border)
+        border.color: tile.activeFocus ? Theme.focusRing : (tile.active && !Tokens.glassBlur ? Qt.alpha(tile.accent, 0.45) : Theme.border)
         opacity: tile.disabled ? 0.5 : 1
         scale: layer.pressed ? 0.985 : 1
         Behavior on color { ColorAnimation { duration: Motion.dur(Motion.base) } }
@@ -64,8 +64,8 @@ Item {
             Rectangle {
                 Layout.preferredWidth: 34
                 Layout.preferredHeight: 34
-                radius: tile.active ? Tokens.rMd : 17
-                color: tile.active ? tile.accent : Theme.s4
+                radius: Tokens.glassBlur ? 17 : (tile.active ? Tokens.rMd : 17)
+                color: tile.active ? tile.accent : (Tokens.glassBlur ? Qt.alpha(Theme.text, 0.12) : Theme.s4)
                 Behavior on color { ColorAnimation { duration: Motion.dur(Motion.base) } }
                 Behavior on radius { NumberAnimation { duration: Motion.dur(Motion.base) } }
                 Icon {
@@ -78,7 +78,9 @@ Item {
             }
             Item { Layout.fillWidth: true }
             // Interrupteur décoratif : c'est toute la tuile qui se clique.
+            // (thèmes verre : la pastille ronde suffit, façon Centre de contrôle)
             Rectangle {
+                visible: !Tokens.glassBlur
                 Layout.preferredWidth: 34
                 Layout.preferredHeight: 20
                 radius: 10

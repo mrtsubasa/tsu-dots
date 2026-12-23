@@ -119,7 +119,7 @@ RowLayout {
         horizontalAlignment: Text.AlignRight
         text: root.muted ? "muet" : Math.round(root.shown * 100) + "%"
         color: root.muted ? Theme.textFaint : (root.shown > 1.001 ? root.boost : Theme.textSub)
-        font.family: Theme.monoFont
+        font.family: Tokens.glassBlur ? Theme.uiFont : Theme.monoFont
         font.pixelSize: 11
         font.features: ({ "tnum": 1 })
     }

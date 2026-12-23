@@ -92,7 +92,7 @@ Item {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 2
-                Txt { role: "overline"; text: "// semaine " + root.isoWeek(root.today) + " · jour " + root.dayOfYear; color: Theme.accent }
+                Txt { role: "overline"; text: (Tokens.glassBlur ? "" : "// ") + "semaine " + root.isoWeek(root.today) + " · jour " + root.dayOfYear; color: Theme.accent }
                 Txt { role: "title"; text: root.cap(Qt.locale().toString(root.today, "dddd")) }
                 Txt { role: "caption"; text: Qt.locale().toString(root.today, "d MMMM yyyy") }
                 // avancement de la journée

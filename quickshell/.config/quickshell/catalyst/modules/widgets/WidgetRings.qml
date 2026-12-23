@@ -46,7 +46,7 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
-            Txt { role: "overline"; text: "// ressources"; color: Theme.accent; Layout.fillWidth: true }
+            Txt { role: "overline"; text: (Tokens.glassBlur ? "" : "// ") + "ressources"; color: Theme.accent; Layout.fillWidth: true }
             Txt { role: "mono"; text: Identity.hostName; color: Theme.textFaint; font.pixelSize: 11 }
         }
 

@@ -24,9 +24,9 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Tokens.rLg
-        color: root.active ? Qt.alpha(root.accent, 0.14) : Theme.s3
+        color: root.active ? (Tokens.glassBlur ? Qt.alpha(Theme.text, 0.16) : Qt.alpha(root.accent, 0.14)) : (Tokens.glassBlur ? Qt.alpha(Theme.text, 0.07) : Theme.s3)
         border.width: 1
-        border.color: root.active ? Qt.alpha(root.accent, 0.34) : Theme.border
+        border.color: root.active && !Tokens.glassBlur ? Qt.alpha(root.accent, 0.34) : Theme.border
         Behavior on color { ColorAnimation { duration: Motion.dur(Motion.base) } }
         Behavior on border.color { ColorAnimation { duration: Motion.dur(Motion.base) } }
         scale: tap.pressed ? 0.96 : 1
@@ -54,8 +54,8 @@ Item {
         Rectangle {
             Layout.preferredWidth: 32
             Layout.preferredHeight: 32
-            radius: root.active ? Tokens.rMd : 16
-            color: root.active ? root.accent : Theme.s4
+            radius: Tokens.glassBlur ? height / 2 : (root.active ? Tokens.rMd : 16)
+            color: root.active ? root.accent : (Tokens.glassBlur ? Qt.alpha(Theme.text, 0.12) : Theme.s4)
             Behavior on color { ColorAnimation { duration: Motion.dur(Motion.base) } }
             Behavior on radius { NumberAnimation { duration: Motion.dur(Motion.base) } }
             Icon {

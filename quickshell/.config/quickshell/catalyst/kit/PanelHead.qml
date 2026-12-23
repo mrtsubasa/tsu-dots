@@ -28,7 +28,7 @@ RowLayout {
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 0
-        Txt { visible: root.overline.length > 0; role: "overline"; text: "// " + root.overline; color: root.tone }
+        Txt { visible: root.overline.length > 0; role: "overline"; text: (Tokens.glassBlur ? "" : "// ") + root.overline; color: root.tone }
         Txt { Layout.fillWidth: true; role: "title"; text: root.title }
         Txt { Layout.fillWidth: true; visible: root.subtitle.length > 0; role: "caption"; text: root.subtitle }
     }

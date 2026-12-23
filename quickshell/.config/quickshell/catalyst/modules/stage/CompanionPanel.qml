@@ -33,7 +33,7 @@ Item {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
-                Txt { role: "overline"; text: "// compagnon"; color: Companion.accent }
+                Txt { role: "overline"; text: (Tokens.glassBlur ? "" : "// ") + "compagnon"; color: Companion.accent }
                 Txt { Layout.fillWidth: true; role: "title"; text: Companion.displayName; elide: Text.ElideRight }
                 Txt {
                     Layout.fillWidth: true

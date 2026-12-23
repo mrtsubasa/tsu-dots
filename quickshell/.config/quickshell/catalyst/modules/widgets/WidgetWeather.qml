@@ -29,7 +29,7 @@ Item {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 0
-            Txt { role: "overline"; text: "// " + (Weather.city || "météo"); color: Theme.accent }
+            Txt { role: "overline"; text: (Tokens.glassBlur ? "" : "// ") + (Weather.city || "météo"); color: Theme.accent }
             Text {
                 text: Weather.temp + "°"
                 color: Theme.text

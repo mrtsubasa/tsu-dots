@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Activité</title>
+<link rel="stylesheet" href="glass.css">
+<style>
+  /* Activité façon « Rich Presence » : appli au premier plan + ce qui y est fait.
+     Données envoyées par la Scène caméra (fenêtre active de niri) ; dans OBS,
+     seulement demo=1. Taille conseillée 520×150. */
+  .act {
+    position: absolute; left: 12px; top: 12px; right: 12px;
+    display: flex; align-items: center; gap: 18px;
+    padding: 14px 20px 14px 14px; border-radius: var(--r-lg);
+    transition: opacity 0.4s ease;
+  }
+  .act.idle { opacity: 0; }
+  .icon {
+    width: 96px; height: 96px; border-radius: 22px; flex: none;
+    display: grid; place-items: center;
+    background: rgb(255 255 255 / 0.08); border: 1px solid var(--line);
+  }
+  .icon img { width: 68px; height: 68px; object-fit: contain; }
+  .icon span { font-size: 40px; font-weight: 800; color: var(--sub); }
+  .meta { flex: 1; min-width: 0; }
+  .eyebrow { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 650; color: var(--accent2); }
+  .eyebrow i { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgb(48 209 88 / 0.2); }
+  .main { margin-top: 4px; font-size: 23px; font-weight: 700; letter-spacing: -0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub { margin-top: 2px; font-size: 17px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .since { margin-top: 8px; font-size: 13px; color: var(--faint); }
+</style>
+</head>
+<body>
+<div class="act glass idle" id="act">
+  <div class="icon" id="icon"></div>
+  <div class="meta">
+    <div class="eyebrow"><i></i><span id="app"></span></div>
+    <div class="main" id="main"></div>
+    <div class="sub" id="sub"></div>
+    <div class="since" id="since"></div>
+  </div>
+</div>
+<script>
+  if (new URLSearchParams(location.search).get("realblur")) document.documentElement.classList.add("realblur");
+  // Paramètres : label=Sur (préfixe)   private=app1,app2 (en plus de la liste par défaut)
+  //   titles=0 (jamais de titre de fenêtre, seulement l'appli)
+  const q = new URLSearchParams(location.search);
+  const prefix = q.get("label") || "Sur";
+  const ago = t => {
+    const m = Math.floor((Date.now() / 1000 - t) / 60);
+    if (m < 1) return "à l'instant";
+    if (m < 60) return "depuis " + m + " min";
+    return "depuis " + Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0");
+  };
+  // d = { app, icon (file://…), main, sub, since (s epoch), private }
+  window.update = d => {
+    const el = document.getElementById("act");
+    el.classList.toggle("idle", !d || !d.app);
+    if (!d || !d.app) return;
+    document.getElementById("app").textContent = prefix + " " + d.app;
+    const ic = document.getElementById("icon");
+    ic.textContent = "";
+    if (d.icon) {
+      const img = document.createElement("img");
+      img.src = d.icon;
+      img.onerror = () => { ic.textContent = ""; const s = document.createElement("span"); s.textContent = d.app.charAt(0); ic.append(s); };
+      ic.append(img);
+    } else {
+      const s = document.createElement("span"); s.textContent = d.app.charAt(0); ic.append(s);
+    }
+    document.getElementById("main").textContent = d.private ? "Occupé" : (d.main || d.app);
+    document.getElementById("sub").textContent = d.private ? "" : d.sub;
+    document.getElementById("since").textContent = ago(d.since);
+  };
+  if (q.get("demo") === "1")
+    window.update({ app: "Zed", icon: "", main: "cam_scene.py", sub: "tsu-dots", since: Date.now() / 1000 - 1500 });
+</script>
+</body>
+</html>

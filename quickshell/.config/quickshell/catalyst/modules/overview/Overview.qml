@@ -77,10 +77,14 @@ Scope {
                     Hyprland.dispatch("hl.dsp.focus({ window = \"address:0x" + t.address.replace(/^0x/, "") + "\" })");
             }
 
+            // verre dépoli plein écran derrière le voile (packs chrome.glassBlur)
+            BackgroundEffect.blurRegion: GlassRegion { target: backdrop }
+
             // fond
             Rectangle {
+                id: backdrop
                 anchors.fill: parent
-                color: Qt.alpha(Theme.bg, 0.72)
+                color: Qt.alpha(Theme.bg, Tokens.glassBlur ? 0.45 : 0.72)
                 opacity: win.appear
             }
             MouseArea {

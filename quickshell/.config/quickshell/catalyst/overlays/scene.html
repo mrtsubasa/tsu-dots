@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Scène</title>
+<link rel="stylesheet" href="glass.css">
+<style>
+  /* fond facultatif (bg=1) : dégradé maillé sombre, sinon transparent pour
+     laisser voir ta propre scène / ton fond derrière la carte */
+  body.bg {
+    background:
+      radial-gradient(60% 70% at 18% 22%, rgb(10 132 255 / 0.45), transparent 70%),
+      radial-gradient(55% 60% at 85% 30%, rgb(191 90 242 / 0.38), transparent 70%),
+      radial-gradient(70% 60% at 60% 95%, rgb(100 210 255 / 0.25), transparent 70%),
+      var(--bg);
+  }
+  .stage { position: absolute; inset: 0; display: grid; place-items: center; }
+  .card {
+    width: 880px;
+    padding: 56px 64px 48px;
+    border-radius: 36px;
+    text-align: center;
+    animation: rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 8px 16px; border-radius: 999px;
+    background: rgb(255 255 255 / 0.08); border: 1px solid var(--line);
+    font-size: 18px; font-weight: 600; color: var(--sub);
+  }
+  /* sans fond propre (bg=1), OBS ne floute pas la scène derrière : carte plus dense */
+  body:not(.bg) .card { background: rgb(28 28 30 / 0.84); }
+  h1 { margin-top: 26px; font-size: 64px; line-height: 1.04; font-weight: 700; letter-spacing: -1.6px; }
+  .sub { margin-top: 14px; font-size: 26px; color: var(--sub); font-weight: 450; }
+  .timer {
+    margin-top: 34px; font-size: 96px; font-weight: 300; letter-spacing: -3px;
+    background: linear-gradient(180deg, #fff, #c7c7cc);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .bar { margin: 30px auto 0; width: 420px; height: 6px; border-radius: 3px; background: rgb(255 255 255 / 0.12); overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 1s linear; }
+  .foot { margin-top: 34px; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+  .chip {
+    padding: 10px 18px; border-radius: 999px; font-size: 18px; font-weight: 550;
+    background: rgb(255 255 255 / 0.07); border: 1px solid var(--line); color: var(--text);
+  }
+  .chip b { color: var(--accent2); font-weight: 650; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="card glass">
+    <span class="eyebrow" id="eyebrow"></span>
+    <h1 id="title"></h1>
+    <p class="sub" id="sub"></p>
+    <div class="timer" id="timer" hidden></div>
+    <div class="bar" id="bar" hidden><i></i></div>
+    <div class="foot" id="foot"></div>
+  </div>
+</div>
+<script>
+  if (new URLSearchParams(location.search).get("realblur")) document.documentElement.classList.add("realblur");
+  // Paramètres (URL de la source navigateur) :
+  //   mode=soon|brb|end   title=…   sub=…   min=5 (compte à rebours, mode soon)
+  //   bg=1 (fond dégradé)   links=twitch.tv/tsu,discord.gg/xxx (pastilles)
+  const q = new URLSearchParams(location.search);
+  const mode = q.get("mode") || "soon";
+  const presets = {
+    soon: { eyebrow: "<span class='dot'></span> Le live commence", title: "Ça commence bientôt", sub: "Installe-toi, on arrive." },
+    brb:  { eyebrow: "⏸ Petite pause", title: "Je reviens tout de suite", sub: "Reste dans le coin." },
+    end:  { eyebrow: "✦ Merci d'être passé", title: "Fin du live", sub: "À la prochaine !" }
+  };
+  const p = presets[mode] || presets.soon;
+  if (q.get("bg") === "1") document.body.classList.add("bg");
+  document.getElementById("eyebrow").innerHTML = p.eyebrow;
+  document.getElementById("title").textContent = q.get("title") || p.title;
+  document.getElementById("sub").textContent = q.get("sub") || p.sub;
+
+  const foot = document.getElementById("foot");
+  (q.get("links") || "").split(",").map(s => s.trim()).filter(Boolean).forEach(l => {
+    const c = document.createElement("span");
+    c.className = "chip";
+    const [host, ...rest] = l.split("/");
+    c.innerHTML = "<b></b>";
+    c.querySelector("b").textContent = host;
+    c.append(rest.length ? "/" + rest.join("/") : "");
+    foot.append(c);
+  });
+
+  if (mode === "soon") {
+    const total = Math.max(0, Number(q.get("min") || 5)) * 60;
+    if (total > 0) {
+      const timer = document.getElementById("timer"), bar = document.getElementById("bar");
+      timer.hidden = bar.hidden = false;
+      const end = Date.now() + total * 1000;
+      const tick = () => {
+        const left = Math.max(0, Math.round((end - Date.now()) / 1000));
+        timer.textContent = left > 0
+          ? String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0")
+          : "C'est parti";
+        bar.firstElementChild.style.width = (100 * (1 - left / total)) + "%";
+        if (left > 0) setTimeout(tick, 1000);
+      };
+      tick();
+    }
+  }
+</script>
+</body>
+</html>

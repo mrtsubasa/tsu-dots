@@ -1,0 +1,116 @@
+/* ai_menu.rasi — Thème rofi façon macOS (Spotlight / menu contextuel)
+ * pour les menus du panel IA : ai_panel_menu.sh, ai_pick_engine_rofi,
+ * claude_panel_pick.sh. Accordé à la barre tmux (claude-panel.conf).
+ *   active = IA en cours (-a) · urgent = séparateur décoratif (-u)
+ */
+
+configuration {
+    font:       "Inter Medium 11";
+    show-icons: false;
+}
+
+* {
+    bg:        #1c1c1ef2;
+    field:     #2c2c2e;
+    fg:        #f5f5f7;
+    fg-dim:    #8e8e93;
+    fg-faint:  #48484a;
+    accent:    #0a84ff;
+    hairline:  #ffffff1f;
+
+    background-color: transparent;
+    text-color:       @fg;
+}
+
+window {
+    width:            30%;
+    background-color: @bg;
+    border:           1px;
+    border-color:     @hairline;
+    border-radius:    14px;
+    padding:          10px;
+}
+
+mainbox {
+    spacing:  8px;
+    children: [ inputbar, message, listview ];
+}
+
+inputbar {
+    children:         [ textbox-search, prompt, entry ];
+    spacing:          8px;
+    padding:          9px 12px;
+    border-radius:    9px;
+    background-color: @field;
+}
+
+textbox-search {
+    expand:     false;
+    str:        "";
+    text-color: @fg-dim;
+    font:       "Symbols Nerd Font 11";
+    vertical-align: 0.5;
+}
+
+prompt {
+    text-color: @fg-dim;
+}
+
+entry {
+    placeholder:       "Rechercher";
+    placeholder-color: @fg-faint;
+    cursor-color:      @accent;
+}
+
+message {
+    padding: 0px 4px;
+}
+
+textbox {
+    text-color: @fg-dim;
+    font:       "Inter 9.5";
+}
+
+listview {
+    lines:        12;
+    columns:      1;
+    spacing:      2px;
+    fixed-height: false;
+    cycle:        true;
+    scrollbar:    false;
+}
+
+element {
+    padding:       7px 12px;
+    border-radius: 7px;
+}
+
+element normal.normal,
+element alternate.normal {
+    background-color: transparent;
+    text-color:       @fg;
+}
+
+element normal.active,
+element alternate.active {
+    background-color: transparent;
+    text-color:       @accent;
+}
+
+element normal.urgent,
+element alternate.urgent,
+element selected.urgent {
+    background-color: transparent;
+    text-color:       @fg-faint;
+}
+
+element selected.normal,
+element selected.active {
+    background-color: @accent;
+    text-color:       #ffffff;
+}
+
+element-text {
+    text-color:     inherit;
+    vertical-align: 0.5;
+}

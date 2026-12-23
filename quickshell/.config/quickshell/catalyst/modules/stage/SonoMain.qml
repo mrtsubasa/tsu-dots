@@ -61,6 +61,7 @@ ColumnLayout {
     }
 
     readonly property string status:!Sono.running ? (Sono.starting ? "DÉMARRAGE" : "ARRÊTÉE") : (!Sono.on ? "ÉTEINTE" : (Sono.muted ? "COUPÉE" : "EN DIRECT"))
+    readonly property string statusLabel: Tokens.glassBlur ? status.charAt(0) + status.slice(1).toLowerCase() : status
     readonly property color statusTone: !Sono.running || !Sono.on ? Theme.textSub : (Sono.muted ? Theme.warning : Theme.success)
 
     // ---------------- cœur : jauge, volume, sortie, pads ----------------
@@ -68,7 +69,7 @@ ColumnLayout {
         Layout.fillWidth: true
         implicitHeight: hero.implicitHeight + 40
         radius: Tokens.rXl
-        color: Qt.alpha(Theme.s1, 0.96)
+        color: Tokens.groupFill
         border.width: 1
         border.color: Theme.border
 
@@ -80,8 +81,8 @@ ColumnLayout {
 
             SonoArc {
                 Layout.alignment: Qt.AlignTop
-                Layout.preferredWidth: 210
-                Layout.preferredHeight: 210
+                Layout.preferredWidth: Tokens.glassBlur ? 184 : 210
+                Layout.preferredHeight: Tokens.glassBlur ? 184 : 210
                 live: Sono.on && !Sono.muted
                 peakL: main.panel.st.peak ? main.panel.st.peak[0] : 0
                 peakR: main.panel.st.peak ? main.panel.st.peak[1] : 0
@@ -123,7 +124,7 @@ ColumnLayout {
                                     NumberAnimation { to: 1; duration: 900; easing.type: Easing.InOutSine }
                                 }
                             }
-                            Txt { anchors.verticalCenter: parent.verticalCenter; role: "overline"; color: main.statusTone; text: main.status }
+                            Txt { anchors.verticalCenter: parent.verticalCenter; role: Tokens.glassBlur ? "caption" : "overline"; strong: true; color: main.statusTone; text: main.statusLabel }
                         }
                     }
                     Item { Layout.fillWidth: true }
@@ -166,11 +167,11 @@ ColumnLayout {
                 }
 
                 // Sortie du bus A1 : là où ressortent les applis passées dans la sono, effets compris.
-                Txt { role: "overline"; text: "Sortie" }
+                Txt { visible: !Tokens.glassBlur; role: "overline"; text: "Sortie" }
                 Flow {
                     Layout.fillWidth: true
                     spacing: 6
-                    visible: main.panel.st.outputs !== undefined
+                    visible: main.panel.st.outputs !== undefined && !Tokens.glassBlur
                     Repeater {
                         model: main.outputs
                         Button {
@@ -197,11 +198,11 @@ ColumnLayout {
                 Rectangle {
                     readonly property var hp: main.panel.st.headphone || ({})
                     id: hpCard
-                    visible: main.panel.st.headphone !== undefined
+                    visible: main.panel.st.headphone !== undefined && !Tokens.glassBlur
                     Layout.fillWidth: true
                     implicitHeight: hpCol.implicitHeight + 20
                     radius: Tokens.rMd
-                    color: Qt.alpha(Theme.s2, 0.96)
+                    color: Tokens.groupFillHi
                     border.width: 1
                     border.color: hpCard.hp.applies ? Qt.alpha(Theme.accent, 0.45) : Theme.border
                     ColumnLayout {
@@ -266,23 +267,24 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 8
                     Repeater {
-                        model: [{ label: "ÉCHO", tone: "accent2", act: "throw" }, { label: "COUPE MICRO", tone: "warning", act: "cut" }]
+                        model: Tokens.glassBlur ? [{ label: "Écho", tone: "accent2", act: "throw" }, { label: "Coupe micro", tone: "warning", act: "cut" }]
+                                                : [{ label: "ÉCHO", tone: "accent2", act: "throw" }, { label: "COUPE MICRO", tone: "warning", act: "cut" }]
                         Rectangle {
                             id: padRect
                             required property var modelData
                             readonly property color tone: modelData.tone === "warning" ? Theme.warning : Theme.accent2
                             Layout.fillWidth: true
-                            implicitHeight: 50
-                            radius: Tokens.rLg
-                            color: padArea.pressed ? tone : Qt.alpha(tone, 0.12)
-                            border.width: 1
+                            implicitHeight: Tokens.glassBlur ? 44 : 50
+                            radius: Tokens.glassBlur ? Tokens.rMd : Tokens.rLg
+                            color: padArea.pressed ? tone : Qt.alpha(tone, Tokens.glassBlur ? 0.16 : 0.12)
+                            border.width: Tokens.glassBlur ? 0 : 1
                             border.color: Qt.alpha(tone, 0.55)
                             opacity: Sono.on ? 1 : 0.45
                             Behavior on color { ColorAnimation { duration: Motion.dur(Motion.instant) } }
                             Row {
                                 anchors.centerIn: parent
                                 spacing: 8
-                                Txt { anchors.verticalCenter: parent.verticalCenter; role: "label"; font.weight: Font.Bold; font.letterSpacing: 1.2; color: padArea.pressed ? Theme.onAccent : padRect.tone; text: padRect.modelData.label }
+                                Txt { anchors.verticalCenter: parent.verticalCenter; role: "label"; font.weight: Font.Bold; font.letterSpacing: Tokens.glassBlur ? 0 : 1.2; color: padArea.pressed ? Theme.onAccent : padRect.tone; text: padRect.modelData.label }
                                 Txt { anchors.verticalCenter: parent.verticalCenter; role: "caption"; color: padArea.pressed ? Theme.onAccent : Theme.textSub; text: "maintenir" }
                             }
                             MouseArea {
@@ -294,6 +296,92 @@ ColumnLayout {
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+
+    // ---------------- sortie (thèmes verre) : liste à coche, façon Réglages › Son ----------------
+    Txt {
+        visible: Tokens.glassBlur && main.panel.st.outputs !== undefined
+        Layout.leftMargin: 4
+        role: "overline"
+        text: "Sortie"
+    }
+    Rectangle {
+        visible: Tokens.glassBlur && main.panel.st.outputs !== undefined
+        Layout.fillWidth: true
+        implicitHeight: outCol.implicitHeight + 8
+        radius: Tokens.rLg
+        color: Tokens.groupFill
+        border.width: 1
+        border.color: Theme.border
+        ColumnLayout {
+            id: outCol
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.topMargin: 4
+            spacing: 0
+            Repeater {
+                model: main.outputs
+                SonoRow {
+                    required property var modelData
+                    required property int index
+                    check: true
+                    icon: main.outIcon(modelData) === "headphones" ? "headphones" : main.outIcon(modelData) === "tv" ? "tv" : "speaker"
+                    tone: main.outIcon(modelData) === "headphones" ? Theme.accent : Theme.mix(Theme.textSub, Theme.s3, 0.35)
+                    title: main.outLabel(modelData)
+                    active: main.panel.st.output === modelData.name
+                    disabled: !Sono.running
+                    last: index === main.outputs.length - 1 && !hpGlass.visible
+                    onToggled: Sono.send({ cmd: "output", name: modelData.name })
+                }
+            }
+            // correction du casque (AutoEQ), dans le même groupe
+            SonoRow {
+                id: hpGlass
+                readonly property var hp: main.panel.st.headphone || ({})
+                visible: main.panel.st.headphone !== undefined
+                last: true
+                icon: "tune"
+                tone: Theme.signature
+                title: hp.name ? "Correction · " + hp.name.replace(/^SteelSeries /, "") : "Correction du casque"
+                warn: hp.enabled === true && !hp.applies
+                hint: !hp.name ? "Corrige la couleur de ton casque (mesures AutoEQ)."
+                    : hp.applies ? "Active : " + (hp.bands || []).length + " filtres, préampli " + main.panel.dbText(hp.preamp || 0)
+                    : hp.enabled ? "En pause : la sortie n'est pas le casque de ce profil." : "Coupée."
+                active: hp.enabled === true
+                disabled: !Sono.running || !hp.name
+                onToggled: value => Sono.send({ cmd: "headphone", on: value })
+            }
+            Flow {
+                visible: hpGlass.visible
+                Layout.fillWidth: true
+                Layout.leftMargin: 52
+                Layout.rightMargin: 12
+                Layout.bottomMargin: 12
+                spacing: 6
+                Repeater {
+                    model: hpGlass.hp.profiles || []
+                    Button {
+                        required property string modelData
+                        height_: 26
+                        radius: 13
+                        text: modelData.replace(/^SteelSeries /, "")
+                        variant: hpGlass.hp.name === modelData ? "primary" : "secondary"
+                        disabled: !Sono.running
+                        onClicked: Sono.send({ cmd: "headphone.profile", name: modelData })
+                    }
+                }
+                Button {
+                    height_: 26
+                    radius: 13
+                    variant: "ghost"
+                    icon: "upload_file"
+                    text: "Importer un profil AutoEQ"
+                    disabled: !Sono.running
+                    onClicked: Sono.importHeadphone()
                 }
             }
         }
@@ -318,7 +406,7 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
-            Txt { role: "heading"; font.family: Theme.displayFont; text: "Moments" }
+            Txt { role: "heading"; font.family: Tokens.glassBlur ? Theme.uiFont : Theme.displayFont; text: "Moments" }
             Txt { Layout.fillWidth: true; role: "caption"; color: Theme.textSub; elide: Text.ElideRight; text: "Super+Ctrl+Alt+1 à 4 rappellent les quatre premiers." }
             Button {
                 visible: moments.list.length > 0
@@ -404,8 +492,116 @@ ColumnLayout {
         }
     }
 
+    // ---------------- fonctions (thèmes verre) : liste groupée, réglage sous la ligne ----------------
+    Txt {
+        visible: Tokens.glassBlur
+        Layout.leftMargin: 4
+        Layout.topMargin: 2
+        role: "overline"
+        text: "Fonctions"
+    }
+    Rectangle {
+        visible: Tokens.glassBlur
+        Layout.fillWidth: true
+        implicitHeight: featCol.implicitHeight + 8
+        radius: Tokens.rLg
+        color: Tokens.groupFill
+        border.width: 1
+        border.color: Theme.border
+        ColumnLayout {
+            id: featCol
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.topMargin: 4
+            spacing: 0
+            SonoRow {
+                icon: "graphic_eq"; tone: Theme.accent
+                title: "Tout le son du PC"
+                hint: "Musique, jeux et voix Discord passent dans la sono."
+                active: Sono.systemWide
+                disabled: !Sono.on
+                onToggled: value => Sono.setSystemWide(value)
+            }
+            SonoRow {
+                icon: "groups"; tone: Theme.success
+                title: "Les autres entendent"
+                hint: "Ambiance et écho partent sur « VoxMix Micro ». Sur Discord, coupe la suppression de bruit."
+                active: main.panel.voiceFx.toApps === true
+                disabled: !Sono.running || Sono.outdated
+                onToggled: value => Sono.send({ cmd: "voice.toApps", on: value })
+            }
+            SonoRow {
+                icon: "record_voice_over"; tone: Theme.warning
+                title: "Baisser quand je parle"
+                hint: (main.panel.st.talkoverDb || 0) < -1 ? "Son baissé de " + Math.round(-main.panel.st.talkoverDb) + " dB" : "Le son du PC s'efface sous ta voix, comme un DJ."
+                active: main.panel.talkover.enabled === true
+                disabled: !Sono.running
+                onToggled: value => Sono.send({ cmd: "talkover", on: value })
+                SonoCtl {
+                    label: "Baisse"
+                    key: "talkover.amount"
+                    from: -40
+                    to: 0
+                    value: main.panel.talkover.amount_db === undefined ? -12 : main.panel.talkover.amount_db
+                    text: main.panel.dbText(value)
+                }
+            }
+            SonoRow {
+                icon: "hearing"; tone: Theme.signature
+                title: "Retour de voix"
+                warn: main.panel.strayMicApps.length > 0
+                hint: main.panel.strayMicApps.length ? main.panel.strayMicApps.join(", ") + " n'utilise pas « VoxMix Micro » : règle son micro dessus."
+                    : main.panel.voiceApps.length ? main.panel.voiceApps.join(", ") + " reçoit ta voix " + (main.panel.voiceFx.toApps === true ? "avec les effets." : "sans les effets.")
+                    : "Tu t'entends dans le casque. Dans tes applis, choisis « VoxMix Micro »."
+                active: main.panel.mic.monitor === true
+                disabled: !Sono.running
+                onToggled: value => Sono.send({ cmd: "mic.monitor", on: value })
+                SonoCtl {
+                    label: "Volume du retour"
+                    key: "mix.monitor"
+                    from: -60
+                    to: 24
+                    off: Sono.outdated
+                    value: main.panel.mix.monitor || 0
+                    text: main.panel.dbText(value)
+                }
+            }
+            SonoRow {
+                icon: "keyboard"; tone: Theme.mix(Theme.textSub, Theme.s3, 0.35)
+                title: "Retour sans voix"
+                hint: "Le casque ne garde que le clavier et la souris. Tes appels ne changent pas."
+                active: main.panel.voiceFx.keysOnly === true
+                disabled: !Sono.running || Sono.outdated
+                onToggled: value => Sono.send({ cmd: "mic.keysOnly", on: value })
+                SonoCtl {
+                    label: "Sévérité"
+                    key: "voice.keysDuck"
+                    off: Sono.outdated
+                    value: main.panel.voiceFx.keysDuck === undefined ? 0.9 : main.panel.voiceFx.keysDuck
+                    text: Math.round(value * 100) + " %"
+                }
+            }
+            SonoRow {
+                last: true
+                icon: "sensors"; tone: Theme.error
+                title: "Stream"
+                hint: main.panel.stream.voice === true || main.panel.stream.apps === true
+                    ? "« VoxMix Stream » reçoit " + [main.panel.stream.voice === true ? "ta voix" : "", main.panel.stream.apps === true ? "le son du PC" : ""].filter(s => s.length).join(" et ") + "."
+                    : "Envoie ta voix et le son du PC vers OBS (« VoxMix Stream »)."
+                active: main.panel.stream.voice === true || main.panel.stream.apps === true
+                disabled: !Sono.running || Sono.outdated
+                onToggled: value => {
+                    Sono.send({ cmd: "stream.route", source: "voice", on: value });
+                    Sono.send({ cmd: "stream.route", source: "apps", on: value });
+                }
+            }
+        }
+    }
+
     // ---------------- bascules ----------------
     GridLayout {
+        visible: !Tokens.glassBlur
         Layout.fillWidth: true
         columns: 3
         columnSpacing: 10
@@ -474,7 +670,7 @@ ColumnLayout {
         Layout.fillWidth: true
         columns: 3
         columnSpacing: 24
-        visible: main.panel.mic.monitor === true || main.panel.voiceFx.keysOnly === true || main.panel.talkover.enabled === true
+        visible: !Tokens.glassBlur && (main.panel.mic.monitor === true || main.panel.voiceFx.keysOnly === true || main.panel.talkover.enabled === true)
         SonoCtl {
             Layout.preferredWidth: 1
             visible: main.panel.talkover.enabled === true
@@ -511,7 +707,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Layout.topMargin: 4
-        Txt { role: "heading"; font.family: Theme.displayFont; text: "Ambiance" }
+        Txt { role: "heading"; font.family: Tokens.glassBlur ? Theme.uiFont : Theme.displayFont; text: "Ambiance" }
         Item { Layout.fillWidth: true }
         Txt { role: "mono"; font.pixelSize: 11; color: Theme.textSub; text: Sono.scene.length ? "scène : " + Sono.scene.toLowerCase() : "aucune scène" }
     }
@@ -543,11 +739,18 @@ ColumnLayout {
     }
 
     // ---------------- mix ----------------
+    Txt {
+        visible: Tokens.glassBlur
+        Layout.leftMargin: 4
+        Layout.topMargin: 2
+        role: "overline"
+        text: "Mix"
+    }
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: mixGrid.implicitHeight + 32
         radius: Tokens.rLg
-        color: Qt.alpha(Theme.s1, 0.96)
+        color: Tokens.groupFill
         border.width: 1
         border.color: Theme.border
         GridLayout {
@@ -616,7 +819,7 @@ ColumnLayout {
             Layout.alignment: Qt.AlignTop
             implicitHeight: deckCol.implicitHeight + 32
             radius: Tokens.rLg
-            color: Qt.alpha(Theme.s1, 0.96)
+            color: Tokens.groupFill
             border.width: 1
             border.color: Theme.border
             ColumnLayout {
@@ -665,7 +868,7 @@ ColumnLayout {
             Layout.alignment: Qt.AlignTop
             implicitHeight: roomCol.implicitHeight + 32
             radius: Tokens.rLg
-            color: Qt.alpha(Theme.s1, 0.96)
+            color: Tokens.groupFill
             border.width: 1
             border.color: Theme.border
             ColumnLayout {
@@ -688,7 +891,7 @@ ColumnLayout {
             Layout.alignment: Qt.AlignTop
             implicitHeight: echoCol.implicitHeight + 32
             radius: Tokens.rLg
-            color: Qt.alpha(Theme.s1, 0.96)
+            color: Tokens.groupFill
             border.width: 1
             border.color: Theme.border
             ColumnLayout {
@@ -719,7 +922,7 @@ ColumnLayout {
             Layout.alignment: Qt.AlignTop
             implicitHeight: streamCol.implicitHeight + 32
             radius: Tokens.rLg
-            color: Qt.alpha(Theme.s1, 0.96)
+            color: Tokens.groupFill
             border.width: 1
             border.color: Theme.border
             ColumnLayout {

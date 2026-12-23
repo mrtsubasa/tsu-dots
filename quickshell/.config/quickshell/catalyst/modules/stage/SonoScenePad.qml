@@ -52,7 +52,7 @@ Item {
         id: bg
         anchors.fill: parent
         radius: Tokens.rLg
-        color: pad.active ? Qt.tint(Qt.alpha(Theme.s2, 0.96), Qt.alpha(Theme.accent, 0.16)) : Qt.alpha(Theme.s2, 0.96)
+        color: pad.active ? Qt.tint(Tokens.groupFill, Qt.alpha(Theme.accent, Tokens.glassBlur ? 0.22 : 0.16)) : Tokens.groupFill
         border.width: 1
         border.color: pad.activeFocus ? Theme.focusRing : (pad.active ? Theme.accent : Theme.border)
         opacity: pad.disabled ? 0.5 : 1
@@ -116,7 +116,7 @@ Item {
         anchors.margins: 14
         anchors.bottomMargin: pad.compact ? 12 : 12
         spacing: 0
-        Txt { Layout.fillWidth: true; role: "heading"; font.family: Theme.displayFont; elide: Text.ElideRight; text: pad.name }
+        Txt { Layout.fillWidth: true; role: "heading"; font.family: Tokens.glassBlur ? Theme.uiFont : Theme.displayFont; elide: Text.ElideRight; text: pad.name }
         Txt { Layout.fillWidth: true; visible: pad.hint.length > 0; role: "caption"; color: Theme.textSub; elide: Text.ElideRight; text: pad.hint }
     }
 }

@@ -17,7 +17,7 @@ Rectangle {
     Layout.fillWidth: true
     implicitHeight: col.implicitHeight + 32
     radius: Tokens.rLg
-    color: Qt.alpha(Theme.s1, 0.96)
+    color: Tokens.groupFill
     border.width: 1
     border.color: sec.switchable && sec.active ? Qt.alpha(Theme.accent, 0.4) : Theme.border
     Behavior on border.color { ColorAnimation { duration: Motion.dur(Motion.base) } }

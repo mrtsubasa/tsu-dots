@@ -72,6 +72,8 @@ Scope {
                 }
             }
 
+            BackgroundEffect.blurRegion: GlassRegion { target: pill; radius: pill.radius }
+
             Pane {
                 id: pill
                 level: 2

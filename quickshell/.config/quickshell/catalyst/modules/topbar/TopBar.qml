@@ -39,6 +39,14 @@ Scope {
             readonly property bool islands: Tokens.barIslands
             readonly property real fill: BarCfg.opacity > 0 ? BarCfg.opacity : Tokens.barOpacity
 
+            // verre dépoli (packs chrome.glassBlur) : flou sous la capsule ou chaque îlot
+            BackgroundEffect.blurRegion: Region {
+                GlassRegion { target: capsule; radius: Tokens.barRadius }
+                GlassRegion { target: islandL; radius: Tokens.barRadius }
+                GlassRegion { target: islandC; radius: Tokens.barRadius }
+                GlassRegion { target: islandR; radius: Tokens.barRadius }
+            }
+
             Item {
                 id: frame
                 anchors.fill: parent
@@ -48,6 +56,7 @@ Scope {
 
                 // ---- fond capsule / bord à bord ----
                 Pane {
+                    id: capsule
                     visible: !win.islands
                     anchors.fill: parent
                     level: 1
@@ -74,9 +83,9 @@ Scope {
                     fillAlpha: win.fill
                     glow: Theme.glow > 0.5
                 }
-                Island { visible: win.islands; x: left.x - 4; width: left.width + 8; height: parent.height }
-                Island { visible: win.islands; x: center.x - 4; width: center.width + 8; height: parent.height }
-                Island { visible: win.islands; x: right.x - 4; width: right.width + 8; height: parent.height }
+                Island { id: islandL; visible: win.islands; x: left.x - 4; width: left.width + 8; height: parent.height }
+                Island { id: islandC; visible: win.islands; x: center.x - 4; width: center.width + 8; height: parent.height }
+                Island { id: islandR; visible: win.islands; x: right.x - 4; width: right.width + 8; height: parent.height }
 
                 // ---- gauche ----
                 // largeur des éléments de gauche hors titre de fenêtre : le titre prend

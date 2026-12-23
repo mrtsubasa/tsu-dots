@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.rice
+import qs.kit as Kit
 import "../../components"
 
 // Bar-anchored popover host (end-4 style).
@@ -63,6 +64,8 @@ Scope {
                 const cx = g.x + g.w / 2;
                 return Math.max(12, Math.min(width - cardW - 12, cx - cardW / 2));
             }
+
+            BackgroundEffect.blurRegion: Kit.GlassRegion { target: card.item ? cardHost : null; radius: Tokens.rLg }
 
             Item {
                 id: cardHost

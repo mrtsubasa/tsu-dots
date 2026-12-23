@@ -41,7 +41,10 @@ Scope {
                 right: true
             }
 
+            BackgroundEffect.blurRegion: Region { regions: deskLayer.blurRegions }
+
             WidgetLayer {
+                id: deskLayer
                 anchors.fill: parent
                 outputName: win.modelData.name
                 editMode: false

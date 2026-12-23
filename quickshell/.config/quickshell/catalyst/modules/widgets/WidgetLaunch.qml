@@ -40,7 +40,7 @@ Item {
     ColumnLayout {
         anchors.fill: parent
         spacing: 8
-        Txt { role: "overline"; text: "// raccourcis"; color: Theme.accent }
+        Txt { role: "overline"; text: (Tokens.glassBlur ? "" : "// ") + "raccourcis"; color: Theme.accent }
 
         GridLayout {
             Layout.fillWidth: true

@@ -3,10 +3,14 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.rice
+import qs.kit as Kit
 import "."
 
 PanelWindow {
     id: root
+
+    // verre dépoli (packs chrome.glassBlur)
+    BackgroundEffect.blurRegion: Kit.GlassRegion { target: chrome; radius: chrome.radius }
     required property string panelId
     property int panelWidth: 460
     property int panelHeight: 620

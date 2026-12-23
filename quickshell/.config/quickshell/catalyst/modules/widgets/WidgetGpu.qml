@@ -59,7 +59,7 @@ Item {
 
             Txt {
                 role: "overline"
-                text: "// " + (Gpu.name || "gpu")
+                text: (Tokens.glassBlur ? "" : "// ") + (Gpu.name || "gpu")
                 color: Theme.accent
                 Layout.fillWidth: true
                 elide: Text.ElideRight

@@ -44,6 +44,22 @@ Scope {
                 left: win.side === "left" ? Tokens.marginX + 4 : 0
             }
 
+            // thèmes verre : cartes séparées façon macOS (pas de cadre commun),
+            // chacune floutée ; sinon cadre commun (réglage notifFramed)
+            readonly property bool mac: Tokens.glassBlur
+            readonly property bool framed: ShellCfg.notifFramed && !mac
+            readonly property real cardR: Tokens.rLg + 2
+
+            BackgroundEffect.blurRegion: Region {
+                GlassRegion { target: win.framed ? frame : null; radius: Tokens.rXl }
+                GlassRegion { target: win.mac && toasts.count > 0 ? toasts.itemAt(0) : null; radius: win.cardR }
+                GlassRegion { target: win.mac && toasts.count > 1 ? toasts.itemAt(1) : null; radius: win.cardR }
+                GlassRegion { target: win.mac && toasts.count > 2 ? toasts.itemAt(2) : null; radius: win.cardR }
+                GlassRegion { target: win.mac && toasts.count > 3 ? toasts.itemAt(3) : null; radius: win.cardR }
+                GlassRegion { target: win.mac && toasts.count > 4 ? toasts.itemAt(4) : null; radius: win.cardR }
+                GlassRegion { target: win.mac && moreRow.visible ? morePill : null; radius: morePill.height / 2 }
+            }
+
             // cadre frosté commun : les toasts vivent dedans (le wallpaper,
             // flouté par la layerrule catalyst-notif, ne traverse plus)
             Pane {
@@ -51,11 +67,11 @@ Scope {
                 anchors.fill: parent
                 anchors.margins: 6
                 level: 1
-                glass: ShellCfg.notifFramed
-                fillAlpha: ShellCfg.notifFramed ? ShellCfg.notifFrameOpacity : 0
-                outlined: ShellCfg.notifFramed
-                highlight: ShellCfg.notifFramed
-                shadow: ShellCfg.notifFramed
+                glass: win.framed
+                fillAlpha: win.framed ? ShellCfg.notifFrameOpacity : 0
+                outlined: win.framed
+                highlight: win.framed
+                shadow: win.framed
                 radius: Tokens.rXl
 
                 Column {
@@ -63,10 +79,11 @@ Scope {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.top: parent.top
-                    anchors.margins: 10
-                    spacing: 8
+                    anchors.margins: win.mac ? 6 : 10
+                    spacing: win.mac ? 10 : 8
 
                     Repeater {
+                        id: toasts
                         model: Math.min(win.maxShown, win.total)
 
                         NotifCard {
@@ -75,7 +92,7 @@ Scope {
                             width: stack.width
                             popup: true
                             compact: true
-                            framed: ShellCfg.notifFramed
+                            framed: win.framed
                             notif: Notifs.popupAt(Notifs.popupCount - 1 - index)
 
                             property real enter: 0
@@ -88,10 +105,12 @@ Scope {
 
                     // séparateur + compteur des notifs en attente
                     Item {
+                        id: moreRow
                         visible: win.total > win.maxShown
                         width: stack.width
                         height: 24
                         Rectangle {
+                            visible: !win.mac
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
@@ -99,7 +118,9 @@ Scope {
                             color: Qt.alpha(Theme.text, 0.08)
                         }
                         Pane {
-                            anchors.right: parent.right
+                            id: morePill
+                            anchors.right: win.mac ? undefined : parent.right
+                            anchors.horizontalCenter: win.mac ? parent.horizontalCenter : undefined
                             anchors.verticalCenter: parent.verticalCenter
                             width: more.implicitWidth + 20
                             height: 22

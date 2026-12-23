@@ -9,7 +9,7 @@ RowLayout {
     property string label: ""
     property string meta: ""
     spacing: 8
-    Txt { role: "overline"; text: "// " + h.label; color: Theme.accent }
+    Txt { role: "overline"; text: (Tokens.glassBlur ? "" : "// ") + h.label; color: Theme.accent }
     Item { Layout.fillWidth: true }
     Txt { role: "mono"; text: h.meta; color: Theme.textFaint; font.pixelSize: 10 }
 }

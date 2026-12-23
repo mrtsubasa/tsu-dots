@@ -37,6 +37,13 @@ Item {
     visible: entry.visible && mine || (editMode && mine)
     opacity: editMode && !entry.visible ? 0.4 : 1
 
+    // verre dépoli (thèmes verre) : flou compositeur sous la carte en style « verre »,
+    // rassemblé par WidgetLayer.blurRegions pour la fenêtre du bureau
+    property Region blur: GlassRegion {
+        target: card.style === "glass" && !card.editMode && card.visible ? surface : null
+        radius: Tokens.rXl
+    }
+
     Pane {
         id: surface
         anchors.fill: parent

@@ -287,11 +287,12 @@ FocusScope {
                     spacing: 3
                     RowLayout {
                         spacing: 6
+                        // thème verre : « Studio › Apparence » façon Réglages, sans numéro
                         Txt { role: "overline"; text: "Studio"; color: Theme.textFaint }
-                        Txt { role: "overline"; text: "/"; color: Theme.accent }
+                        Txt { role: "overline"; text: Tokens.glassBlur ? "›" : "/"; color: Tokens.glassBlur ? Theme.textFaint : Theme.accent }
                         Txt { role: "overline"; text: root.groups.find(g => g.ids.indexOf(root.page) >= 0).label; color: Theme.textFaint }
-                        Txt { role: "overline"; text: "/"; color: Theme.accent }
-                        Txt { role: "overline"; text: String(root.currentIndex + 1).padStart(2, "0"); color: Theme.accent }
+                        Txt { visible: !Tokens.glassBlur; role: "overline"; text: "/"; color: Theme.accent }
+                        Txt { visible: !Tokens.glassBlur; role: "overline"; text: String(root.currentIndex + 1).padStart(2, "0"); color: Theme.accent }
                     }
                     Txt {
                         role: "hero"

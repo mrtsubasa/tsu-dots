@@ -122,7 +122,7 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 0
-                    Txt { role: "overline"; text: "// " + Identity.hostName; color: Theme.accent; Layout.fillWidth: true }
+                    Txt { role: "overline"; text: (Tokens.glassBlur ? "" : "// ") + Identity.hostName; color: Theme.accent; Layout.fillWidth: true }
                     Txt { role: "heading"; text: Identity.userName; Layout.fillWidth: true }
                     Txt {
                         role: "caption"
@@ -136,7 +136,7 @@ Item {
                     implicitWidth: actRow.implicitWidth + 8
                     implicitHeight: 38
                     radius: 19
-                    color: Theme.s3
+                    color: Tokens.glassBlur ? Qt.alpha(Theme.text, 0.07) : Theme.s3
                     border.width: 1
                     border.color: Theme.border
                     RowLayout {
@@ -317,7 +317,7 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: levels.implicitHeight + 20
                 radius: Tokens.rLg
-                color: Theme.s3
+                color: Tokens.glassBlur ? Qt.alpha(Theme.text, 0.07) : Theme.s3
                 border.width: 1
                 border.color: Theme.border
 

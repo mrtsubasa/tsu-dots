@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs.rice
+import qs.kit
 
 // Conteneur plein écran partagé par la couche de bureau (WidgetHost) et la
 // couche d'édition (WidgetEditor). Modèle = identifiants stables : les cartes
@@ -51,7 +52,21 @@ Item {
         companion: "WidgetCompanion.qml"
     })
 
+    // régions de flou des cartes (thèmes verre), + 1 px de repli : une liste vide
+    // ferait flouter tout le bureau par niri
+    readonly property var blurRegions: {
+        const out = [fallbackBlur];
+        for (let i = 0; i < cards.count; i++) {
+            const c = cards.itemAt(i);
+            if (c && c.blur)
+                out.push(c.blur);
+        }
+        return out;
+    }
+    property Region fallbackBlur: GlassRegion { target: null }
+
     Repeater {
+        id: cards
         model: WidgetStore.ids
 
         delegate: WidgetCard {

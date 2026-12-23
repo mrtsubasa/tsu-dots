@@ -26,7 +26,7 @@ Item {
 
         Txt {
             role: "overline"
-            text: "// " + Qt.locale().toString(SysInfo.now, "dddd")
+            text: (Tokens.glassBlur ? "" : "// ") + Qt.locale().toString(SysInfo.now, "dddd")
             color: Theme.accent
         }
         RowLayout {

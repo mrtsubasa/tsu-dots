@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Horloge</title>
+<link rel="stylesheet" href="glass.css">
+<style>
+  /* Horloge façon écran verrouillé. Taille conseillée 360×140. */
+  .clock { position: absolute; left: 12px; top: 12px; right: 12px; padding: 14px 22px 16px; border-radius: var(--r-lg); text-align: center; }
+  .time { font-size: 68px; font-weight: 300; letter-spacing: -2px; line-height: 1; }
+  .date { margin-top: 6px; font-size: 18px; font-weight: 550; color: var(--sub); }
+  .date::first-letter { text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div class="clock glass"><div class="time" id="t"></div><div class="date" id="d"></div></div>
+<script>
+  if (new URLSearchParams(location.search).get("realblur")) document.documentElement.classList.add("realblur");
+  // Paramètres : seconds=1 (affiche les secondes)   tz=Europe/Paris
+  const q = new URLSearchParams(location.search);
+  const opts = { hour: "2-digit", minute: "2-digit", second: q.get("seconds") === "1" ? "2-digit" : undefined, timeZone: q.get("tz") || undefined };
+  const tick = () => {
+    const now = new Date();
+    document.getElementById("t").textContent = now.toLocaleTimeString("fr-FR", opts);
+    document.getElementById("d").textContent = now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: opts.timeZone });
+  };
+  tick();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>

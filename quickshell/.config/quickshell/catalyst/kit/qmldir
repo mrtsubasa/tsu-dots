@@ -2,6 +2,7 @@ module qs.kit
 Icon 1.0 Icon.qml
 Txt 1.0 Txt.qml
 Pane 1.0 Pane.qml
+GlassRegion 1.0 GlassRegion.qml
 StateLayer 1.0 StateLayer.qml
 FocusRing 1.0 FocusRing.qml
 IconButton 1.0 IconButton.qml

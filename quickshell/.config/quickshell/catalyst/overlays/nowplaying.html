@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Musique en cours</title>
+<link rel="stylesheet" href="glass.css">
+<style>
+  /* Carte « En écoute ». Données envoyées par la Scène caméra (playerctl) via
+     window.update ; dans OBS, seulement demo=1. Taille conseillée 520×150. */
+  .np {
+    position: absolute; left: 12px; top: 12px; right: 12px;
+    display: flex; align-items: center; gap: 18px;
+    padding: 14px 20px 14px 14px; border-radius: var(--r-lg);
+    transition: opacity 0.4s ease;
+  }
+  .np.idle { opacity: 0; }
+  .art {
+    width: 96px; height: 96px; border-radius: 16px; flex: none;
+    background: linear-gradient(160deg, var(--purple), var(--accent)) center / cover;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+  }
+  .meta { flex: 1; min-width: 0; }
+  .eyebrow { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 650; color: var(--green); }
+  .eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 12px; }
+  .eq i { width: 3px; border-radius: 2px; background: var(--green); }
+  .eq i:nth-child(1) { height: 60%; } .eq i:nth-child(2) { height: 100%; } .eq i:nth-child(3) { height: 40%; }
+  .paused .eyebrow { color: var(--sub); } .paused .eq i { background: var(--sub); height: 30% !important; }
+  .title { margin-top: 4px; font-size: 24px; font-weight: 700; letter-spacing: -0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .artist { margin-top: 2px; font-size: 18px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .prog { margin-top: 10px; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--sub); }
+  .bar { flex: 1; height: 4px; border-radius: 2px; background: rgb(255 255 255 / 0.15); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 2px; background: var(--text); }
+</style>
+</head>
+<body>
+<div class="np glass idle" id="np">
+  <div class="art" id="art"></div>
+  <div class="meta">
+    <div class="eyebrow"><span class="eq"><i></i><i></i><i></i></span><span id="state">En écoute</span></div>
+    <div class="title" id="title"></div>
+    <div class="artist" id="artist"></div>
+    <div class="prog"><span id="pos">0:00</span><span class="bar"><i id="fill"></i></span><span id="len">0:00</span></div>
+  </div>
+</div>
+<script>
+  if (new URLSearchParams(location.search).get("realblur")) document.documentElement.classList.add("realblur");
+  const q = new URLSearchParams(location.search);
+  const fmt = s => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+  // d = { title, artist, art, status: "Playing"|"Paused"|"", pos, len } (secondes)
+  window.update = d => {
+    const np = document.getElementById("np");
+    np.classList.toggle("idle", !d || !d.title);
+    if (!d || !d.title) return;
+    np.classList.toggle("paused", d.status !== "Playing");
+    document.getElementById("state").textContent = d.status === "Playing" ? "En écoute" : "En pause";
+    document.getElementById("title").textContent = d.title;
+    document.getElementById("artist").textContent = d.artist || "";
+    document.getElementById("art").style.backgroundImage = d.art ? "url('" + d.art.replace(/'/g, "%27") + "')" : "";
+    document.getElementById("pos").textContent = fmt(d.pos);
+    document.getElementById("len").textContent = fmt(d.len);
+    document.getElementById("fill").style.width = d.len > 0 ? Math.min(100, 100 * d.pos / d.len) + "%" : "0";
+  };
+  if (q.get("demo") === "1")
+    window.update({ title: "Chemin d'or", artist: "Werenoi", art: "", status: "Playing", pos: 74, len: 191 });
+</script>
+</body>
+</html>

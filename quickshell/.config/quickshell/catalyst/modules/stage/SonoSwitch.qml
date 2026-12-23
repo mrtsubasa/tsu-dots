@@ -13,6 +13,8 @@ RowLayout {
     Layout.fillWidth: true
     Layout.preferredWidth: 1
     spacing: 10
+    // thèmes verre : libellé à gauche, interrupteur à droite (Réglages macOS)
+    layoutDirection: Tokens.glassBlur ? Qt.RightToLeft : Qt.LeftToRight
     Toggle {
         checked: sw.active
         disabled: !Sono.running || Sono.outdated

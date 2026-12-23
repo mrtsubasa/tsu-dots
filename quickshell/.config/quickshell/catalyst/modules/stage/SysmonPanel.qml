@@ -106,7 +106,7 @@ Item {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
-                Txt { role: "overline"; text: "// " + Identity.hostName; color: Theme.accent }
+                Txt { role: "overline"; text: (Tokens.glassBlur ? "" : "// ") + Identity.hostName; color: Theme.accent }
                 Txt { role: "title"; text: "Système" }
             }
             Rectangle {

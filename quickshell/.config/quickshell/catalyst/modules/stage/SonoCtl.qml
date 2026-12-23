@@ -34,8 +34,14 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: 8
-        Txt { Layout.fillWidth: true; role: "label"; color: Theme.textSub; elide: Text.ElideRight; text: ctl.label }
-        Txt { role: "mono"; font.pixelSize: 11; color: ctl.dragging ? ctl.accent : Theme.text; text: ctl.text }
+        Txt { Layout.fillWidth: true; role: "label"; color: Tokens.glassBlur ? Theme.text : Theme.textSub; elide: Text.ElideRight; text: ctl.label }
+        Txt {
+            role: Tokens.glassBlur ? "caption" : "mono"
+            font.pixelSize: Tokens.glassBlur ? Tokens.fCaption : 11
+            font.features: ({ "tnum": 1 })
+            color: ctl.dragging ? ctl.accent : (Tokens.glassBlur ? Theme.textSub : Theme.text)
+            text: ctl.text
+        }
     }
 
     Item {
@@ -61,9 +67,9 @@ ColumnLayout {
             id: rail
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width
-            height: 6
-            radius: 3
-            color: Theme.s3
+            height: Tokens.glassBlur ? 4 : 6
+            radius: height / 2
+            color: Tokens.glassBlur ? Qt.alpha(Theme.text, 0.14) : Theme.s3
 
             Rectangle {
                 readonly property real a: Math.min(ctl.origin, ctl.frac)
@@ -71,7 +77,7 @@ ColumnLayout {
                 x: rail.width * a
                 width: rail.width * (b - a)
                 height: parent.height
-                radius: 3
+                radius: height / 2
                 color: ctl.accent
                 Behavior on width { enabled: !ctl.dragging; NumberAnimation { duration: Motion.dur(Motion.fast); easing.type: Easing.OutCubic } }
                 Behavior on x { enabled: !ctl.dragging; NumberAnimation { duration: Motion.dur(Motion.fast); easing.type: Easing.OutCubic } }
@@ -88,20 +94,32 @@ ColumnLayout {
             }
         }
 
+        // ombre du bouton (style macOS)
+        Rectangle {
+            visible: Tokens.glassBlur
+            width: knob.width + 2
+            height: width
+            radius: width / 2
+            x: knob.x - 1
+            y: knob.y + 1
+            color: Qt.rgba(0, 0, 0, 0.28)
+        }
         Rectangle {
             id: knob
-            property real d: area.containsMouse || ctl.dragging || fader.activeFocus ? 18 : 14
+            readonly property real base: Tokens.glassBlur ? 18 : 14
+            property real d: area.containsMouse || ctl.dragging || fader.activeFocus ? base + 4 : base
             width: d
             height: d
             radius: d / 2
             anchors.verticalCenter: parent.verticalCenter
             x: Math.max(0, Math.min(fader.width - d, fader.width * ctl.frac - d / 2))
-            color: Theme.text
-            border.width: fader.activeFocus ? 2 : 0
-            border.color: Theme.focusRing
+            color: Tokens.glassBlur ? Qt.rgba(1, 1, 1, 0.97) : Theme.text
+            border.width: fader.activeFocus ? 2 : (Tokens.glassBlur ? 1 : 0)
+            border.color: fader.activeFocus ? Theme.focusRing : Qt.rgba(0, 0, 0, 0.12)
             Behavior on d { NumberAnimation { duration: Motion.dur(Motion.fast) } }
             Behavior on x { enabled: !ctl.dragging; NumberAnimation { duration: Motion.dur(Motion.fast); easing.type: Easing.OutCubic } }
             Rectangle {
+                visible: !Tokens.glassBlur
                 anchors.centerIn: parent
                 width: parent.width * 0.4
                 height: width

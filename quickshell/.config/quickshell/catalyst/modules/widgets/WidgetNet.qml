@@ -35,7 +35,7 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
-            Txt { role: "overline"; text: "// réseau"; color: Theme.accent; Layout.fillWidth: true }
+            Txt { role: "overline"; text: (Tokens.glassBlur ? "" : "// ") + "réseau"; color: Theme.accent; Layout.fillWidth: true }
             Icon { name: root.wifi ? "wifi" : "lan"; size: 15; color: Theme.textSub }
             Txt { role: "mono"; text: root.linkName; color: Theme.textSub; font.pixelSize: 11; elide: Text.ElideRight; Layout.maximumWidth: root.width * 0.4 }
         }

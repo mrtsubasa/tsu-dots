@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Réseaux</title>
+<link rel="stylesheet" href="glass.css">
+<style>
+  /* Pastille de réseaux en rotation. Taille conseillée 520×90. */
+  .pill {
+    position: absolute; left: 12px; top: 12px;
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 24px 12px 12px; border-radius: 999px;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+  .pill.swap { opacity: 0; transform: translateY(6px); }
+  .logo { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; font-weight: 800; color: #fff; }
+  .net { font-size: 14px; font-weight: 650; color: var(--sub); }
+  .handle { font-size: 22px; font-weight: 700; letter-spacing: -0.2px; }
+</style>
+</head>
+<body>
+<div class="pill glass" id="pill"><span class="logo" id="logo"></span><div><div class="net" id="net"></div><div class="handle" id="handle"></div></div></div>
+<script>
+  if (new URLSearchParams(location.search).get("realblur")) document.documentElement.classList.add("realblur");
+  // Paramètres : links=twitch:tsu,discord:catalyst,github:mrtsubasa,youtube:…,x:…,tiktok:…,instagram:…
+  //   every=5 (secondes par réseau)
+  const q = new URLSearchParams(location.search);
+  const nets = {
+    twitch: ["Twitch", "#9146ff", "T"], discord: ["Discord", "#5865f2", "D"], github: ["GitHub", "#2c2c2e", "G"],
+    youtube: ["YouTube", "#ff3b30", "▶"], x: ["X", "#1c1c1e", "X"], tiktok: ["TikTok", "#ff2d55", "♪"],
+    instagram: ["Instagram", "#e1306c", "◎"], kick: ["Kick", "#30d158", "K"]
+  };
+  const list = (q.get("links") || "twitch:ta_chaine,discord:ton_serveur,github:mrtsubasa")
+    .split(",").map(s => s.trim()).filter(Boolean).map(s => { const [n, ...h] = s.split(":"); return [n.toLowerCase(), h.join(":")]; });
+  let i = 0;
+  const show = () => {
+    const [n, h] = list[i % list.length];
+    const meta = nets[n] || [n, "#0a84ff", n.charAt(0).toUpperCase()];
+    const logo = document.getElementById("logo");
+    logo.style.background = meta[1];
+    logo.textContent = meta[2];
+    document.getElementById("net").textContent = meta[0];
+    document.getElementById("handle").textContent = h.startsWith("@") || n === "discord" ? h : "@" + h;
+  };
+  show();
+  if (list.length > 1)
+    setInterval(() => {
+      const p = document.getElementById("pill");
+      p.classList.add("swap");
+      setTimeout(() => { i++; show(); p.classList.remove("swap"); }, 380);
+    }, Math.max(2, Number(q.get("every") || 5)) * 1000);
+</script>
+</body>
+</html>

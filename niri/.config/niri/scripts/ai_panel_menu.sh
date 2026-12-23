@@ -28,7 +28,7 @@ DIR="$(cat "$AI_STATE_DIR/lastdir" 2>/dev/null)"
 [ -d "$DIR" ] || DIR="$HOME"
 CUR="$(ai_last_engine)"
 
-SEP="──────────────────────────────"
+SEP="───────────────"
 UPD="🔄  Mettre à jour les IA (mise + qwen)"
 INS="📦  Installer une IA du catalogue"
 ADD="➕  Ajouter une IA (nom + commande)"
@@ -42,28 +42,19 @@ REL="🔁  Relancer le panel (même IA)"
 CLS="✖   Fermer le panel"
 
 # ── Utilitaires ──────────────────────────────────────────────────────
-# Thème Silver Wolf — grosses lignes = boutons cliquables à la souris
-# comme au clavier (↑↓ filtrer, Entrée/Ou clic gauche = valider).
-ROFI_THEME='
-    window { width: 36%; border-radius: 14px; background-color: #0f1220;
-             border: 2px; border-color: #7b5cff; }
-    mainbox { spacing: 8px; padding: 12px; }
-    inputbar { children: [ prompt, entry ]; padding: 10px 14px;
-               border-radius: 10px; background-color: #161926; spacing: 10px; }
-    prompt { text-color: #00e5d8; }
-    entry   { placeholder: "filtrer…"; text-color: #cdd6f9; }
-    listview { lines: 14; columns: 1; spacing: 6px; fixed-height: false; }
-    element { padding: 12px 16px; border-radius: 10px;
-              background-color: #161926; text-color: #cdd6f9; }
-    element selected { background-color: #7b5cff; text-color: #0a0c16; }
-    message { background-color: #0f1220; text-color: #565f89; padding: 6px; }
-'
+# Thème façon macOS (ai_menu.rasi) — cliquable à la souris comme au
+# clavier (↑↓ filtrer, Entrée/Ou clic gauche = valider).
+ROFI_RASI="$HOME/.config/niri/scripts/ai_menu.rasi"
+ROFI_THEME='window { width: 32%; } listview { lines: 14; }'
+PICK_EXTRA=()   # options rofi en plus (-a / -u) pour le prochain pick
 
 pick() { # $1 = prompt · $2 = message (optionnel) · stdin = entrées
     if [ -n "$2" ]; then
-        rofi -dmenu -i -no-custom -p "$1" -mesg "$2" -theme-str "$ROFI_THEME"
+        rofi -dmenu -i -no-custom -p "$1" -mesg "$2" \
+            -theme "$ROFI_RASI" -theme-str "$ROFI_THEME" "${PICK_EXTRA[@]}"
     else
-        rofi -dmenu -i -no-custom -p "$1" -theme-str "$ROFI_THEME"
+        rofi -dmenu -i -no-custom -p "$1" \
+            -theme "$ROFI_RASI" -theme-str "$ROFI_THEME" "${PICK_EXTRA[@]}"
     fi
 }
 
@@ -215,23 +206,29 @@ mcp_flow() {
 
 # ── Construction du menu ─────────────────────────────────────────────
 rows=""
-[ -n "$CUR" ] && rows+="${CUR}"$'\n'
+n=0
+[ -n "$CUR" ] && { rows+="${CUR}"$'\n'; n=1; }
 while IFS= read -r line; do
     [ -z "$line" ] && continue
     name="${line%%|*}"
     [ "$name" = "$CUR" ] && continue
     rows+="${name}"$'\n'
+    n=$((n + 1))
 done <<EOF
 $(ai_engines_available)
 EOF
+# IA en cours = ligne active (bleue) · séparateurs = lignes « urgent » (estompées)
+[ -n "$CUR" ] && PICK_EXTRA+=(-a 0)
+PICK_EXTRA+=(-u "${n},$((n + 8))")
 rows+="${SEP}"$'\n'"${UPD}"$'\n'"${INS}"$'\n'"${ADD}"$'\n'"${REM}"$'\n'
 rows+="${EDT}"$'\n'"${MCP}"$'\n'"${CURSOR}"$'\n'"${SEP}"$'\n'"${FOL}"$'\n'"${BGI}"$'\n'"${REL}"$'\n'"${CLS}"
 
 sel="${AI_MENU_SEL:-}"
 if [ -z "$sel" ]; then
-    sel="$(printf '%s' "${rows%$'\n'}" | pick "🤖 ${CUR} ▸" \
+    sel="$(printf '%s' "${rows%$'\n'}" | pick "${CUR}" \
         "${DIR/#$HOME/\~}  ·  clic ou Échap")"
 fi
+PICK_EXTRA=()
 [ -n "$sel" ] || exit 0
 
 case "$sel" in

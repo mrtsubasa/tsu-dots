@@ -213,6 +213,7 @@ FocusScope {
                 spacing: 12
 
                 Txt { role: "overline"; text: "Micro utilisé" }
+                SonoGroup {
                 Flow {
                     Layout.fillWidth: true
                     spacing: 6
@@ -288,6 +289,7 @@ FocusScope {
                     wrapMode: Text.WordWrap
                     text: Sono.calibResult
                 }
+                }
 
                 // Son studio (moteur v21) : l'assistant mesure la pièce et la voix, puis bâtit la chaîne
                 // pour ce micro ; le style se change ensuite sans refaire la mesure.
@@ -296,8 +298,9 @@ FocusScope {
                     Layout.fillWidth: true
                     spacing: 8
 
-                    Divider { Layout.fillWidth: true }
+                    Divider { Layout.fillWidth: true; visible: !Tokens.glassBlur }
                     Txt { role: "overline"; text: "Son studio" }
+                    SonoGroup {
                     // Micro reconnu (moteur v22) : son modèle ou sa famille, un conseil, et un réglage de départ.
                     RowLayout {
                         visible: (root.st.version || 0) >= 22 && !!root.mic.profile
@@ -382,11 +385,13 @@ FocusScope {
                         mic: root.mic
                         st: root.st
                     }
+                    }
                 }
 
-                Divider { Layout.fillWidth: true }
+                Divider { Layout.fillWidth: true; visible: !Tokens.glassBlur }
 
                 RowLayout {
+                    SonoGroup {
                     Layout.fillWidth: true
                     spacing: 10
                     Txt { role: "label"; color: Theme.textSub; text: "Type de voix" }
@@ -446,6 +451,7 @@ FocusScope {
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
                             spacing: 10
+                            layoutDirection: Tokens.glassBlur ? Qt.RightToLeft : Qt.LeftToRight
                             Toggle {
                                 checked: root.fx[parent.modelData.id] === true
                                 onToggled: value => Sono.send({ cmd: "mic.fx", fx: parent.modelData.id, on: value })
@@ -462,6 +468,7 @@ FocusScope {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         spacing: 10
+                        layoutDirection: Tokens.glassBlur ? Qt.RightToLeft : Qt.LeftToRight
                         Toggle {
                             checked: root.mic.monitor === true
                             onToggled: value => Sono.send({ cmd: "mic.monitor", on: value })
@@ -474,8 +481,9 @@ FocusScope {
                         }
                     }
                 }
+                    }
 
-                Divider { Layout.fillWidth: true }
+                Divider { Layout.fillWidth: true; visible: !Tokens.glassBlur }
 
                 Txt { role: "overline"; text: "Qualité du micro" }
                 Txt {
@@ -484,6 +492,7 @@ FocusScope {
                     wrapMode: Text.WordWrap
                     text: "Ces réglages s'appliquent à ta voix partout : appels, stream et retour. Commence par le type de voix « Streamer », puis ajuste."
                 }
+                SonoGroup {
                 GridLayout {
                     Layout.fillWidth: true
                     columns: 2
@@ -500,9 +509,11 @@ FocusScope {
                     Control { label: "Présence"; key: "mic.eq.presence"; from: -12; to: 12; off: Sono.outdated; value: root.micEq.presence || 0; text: root.dbText(value); Layout.preferredWidth: 1 }
                     Control { label: "Brillance"; key: "mic.eq.air"; from: -12; to: 12; off: Sono.outdated; value: root.micEq.air || 0; text: root.dbText(value); Layout.preferredWidth: 1 }
                 }
-                Divider { Layout.fillWidth: true }
+                }
+                Divider { Layout.fillWidth: true; visible: !Tokens.glassBlur }
 
                 Txt { role: "overline"; text: "Nettoyage" }
+                SonoGroup {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 10
@@ -530,8 +541,9 @@ FocusScope {
                     Control { label: "Lampe"; key: "mic.polish.tube"; off: Sono.outdated; value: root.polish.tube || 0; text: Math.round(value * 100) + " %"; Layout.preferredWidth: 1 }
                     Control { label: "Corps"; key: "mic.polish.body"; off: Sono.outdated; value: root.polish.body || 0; text: Math.round(value * 100) + " %"; Layout.preferredWidth: 1 }
                 }
+                }
 
-                Divider { Layout.fillWidth: true }
+                Divider { Layout.fillWidth: true; visible: !Tokens.glassBlur }
 
                 Txt { role: "overline"; text: "Retour dans le casque" }
                 Txt {
@@ -540,6 +552,7 @@ FocusScope {
                     wrapMode: Text.WordWrap
                     text: "Ces réglages ne changent que ce que tu entends, jamais ce que les autres reçoivent. Le retour passe déjà par la réduction de bruit du dessus."
                 }
+                SonoGroup {
                 GridLayout {
                     Layout.fillWidth: true
                     columns: 2
@@ -550,10 +563,12 @@ FocusScope {
                     Control { label: "Graves"; key: "voice.low"; from: -12; to: 12; off: Sono.outdated; value: root.voiceFx.low || 0; text: root.dbText(value); Layout.preferredWidth: 1 }
                     Control { label: "Aigus"; key: "voice.high"; from: -12; to: 12; off: Sono.outdated; value: root.voiceFx.high || 0; text: root.dbText(value); Layout.preferredWidth: 1 }
                 }
+                }
 
-                Divider { Layout.fillWidth: true }
+                Divider { Layout.fillWidth: true; visible: !Tokens.glassBlur }
 
                 Txt { role: "overline"; text: "Qui écoute ton micro" }
+                SonoGroup {
                 Txt {
                     visible: Sono.micUsers.length === 0
                     role: "caption"
@@ -575,6 +590,7 @@ FocusScope {
                         }
                     }
                 }
+                }
             }
         }
 
@@ -591,6 +607,7 @@ FocusScope {
                 wrapMode: Text.WordWrap
                 text: "Tout le monde entend cette voix : retour, appels et stream. Ce sont des points de départ inspirés du personnage, pas des imitations exactes."
             }
+            SonoGroup {
             Flow {
                 Layout.fillWidth: true
                 spacing: 6
@@ -627,8 +644,9 @@ FocusScope {
                     }
                 }
             }
+            }
 
-            Divider { Layout.fillWidth: true }
+            Divider { Layout.fillWidth: true; visible: !Tokens.glassBlur }
 
             Txt { role: "overline"; text: "Effets créatifs" }
             Txt {
@@ -637,6 +655,7 @@ FocusScope {
                 wrapMode: Text.WordWrap
                 text: "Tout le monde les entend, et ils se combinent avec le personnage. Toucher un curseur active ces effets ; pour tous les couper d'un coup, va dans l'onglet Effets."
             }
+            SonoGroup {
             GridLayout {
                 Layout.fillWidth: true
                 columns: 2
@@ -651,10 +670,12 @@ FocusScope {
                 Control { label: "8-bit"; key: "mic.creative.crush"; off: Sono.outdated; value: root.creative["crush"] || 0; text: Math.round(value * 100) + " %"; Layout.preferredWidth: 1 }
                 Control { label: "Hachoir"; key: "mic.creative.gater"; off: Sono.outdated; value: root.creative["gater"] || 0; text: Math.round(value * 100) + " %"; Layout.preferredWidth: 1 }
             }
+            }
 
-            Divider { Layout.fillWidth: true }
+            Divider { Layout.fillWidth: true; visible: !Tokens.glassBlur }
 
             Txt { role: "overline"; text: root.mic.character === "Personnalisée" ? "Réglage : voix personnalisée" : "Réglage" }
+            SonoGroup {
             GridLayout {
                 Layout.fillWidth: true
                 columns: 2
@@ -666,6 +687,7 @@ FocusScope {
                 Control { label: "Nez"; key: "mic.voice.nasal"; off: Sono.outdated; value: root.voice.nasal || 0; text: Math.round(value * 100) + " %"; Layout.preferredWidth: 1 }
                 Control { label: "Dosage"; key: "mic.voice.mix"; off: Sono.outdated; value: root.voice.mix === undefined ? 1 : root.voice.mix; text: Math.round(value * 100) + " %"; Layout.preferredWidth: 1 }
                 Txt { Layout.fillWidth: true; Layout.preferredWidth: 1; role: "caption"; wrapMode: Text.WordWrap; text: "Hauteur et Gorge ajoutent 21 ms au retour et aux appels." }
+            }
             }
         }
 
@@ -683,6 +705,7 @@ FocusScope {
             }
 
             Txt { role: "overline"; text: "Son" }
+            SonoGroup {
             GridLayout {
                 Layout.fillWidth: true
                 columns: 2
@@ -693,10 +716,12 @@ FocusScope {
                 SonoSwitch { label: "Table DJ"; hint: "Filtre, graves, médiums, aigus et kills."; active: root.off["deck"] !== true; onAct: value => Sono.send({ cmd: "bypass", fx: "deck", on: value }) }
                 SonoSwitch { label: "Écho de la sono"; hint: "Écho partagé et pad ÉCHO."; active: root.off["echo"] !== true; onAct: value => Sono.send({ cmd: "bypass", fx: "echo", on: value }) }
             }
+            }
 
-            Divider { Layout.fillWidth: true }
+            Divider { Layout.fillWidth: true; visible: !Tokens.glassBlur }
 
             Txt { role: "overline"; text: "Effets sur ma voix" }
+            SonoGroup {
             GridLayout {
                 Layout.fillWidth: true
                 columns: 2
@@ -721,10 +746,12 @@ FocusScope {
                     onAct: value => Sono.send({ cmd: "voice.toApps", on: value })
                 }
             }
+            }
 
-            Divider { Layout.fillWidth: true }
+            Divider { Layout.fillWidth: true; visible: !Tokens.glassBlur }
 
             Txt { role: "overline"; text: "Traitement du micro" }
+            SonoGroup {
             GridLayout {
                 Layout.fillWidth: true
                 columns: 2
@@ -736,6 +763,7 @@ FocusScope {
                 SonoSwitch { label: "Égaliseur"; hint: "Coupe-grave, chaleur, présence et brillance."; active: root.fx["eq"] === true; onAct: value => Sono.send({ cmd: "mic.fx", fx: "eq", on: value }) }
                 SonoSwitch { label: "Compresseur"; hint: "Égalise les passages forts et faibles."; active: root.fx["compressor"] === true; onAct: value => Sono.send({ cmd: "mic.fx", fx: "compressor", on: value }) }
                 SonoSwitch { label: "Anti-sifflantes"; hint: "Adoucit les S et les CH."; active: root.fx["de_esser"] === true; onAct: value => Sono.send({ cmd: "mic.fx", fx: "de_esser", on: value }) }
+            }
             }
         }
 

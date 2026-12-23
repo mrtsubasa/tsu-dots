@@ -58,24 +58,26 @@ layout {
 
     default-column-width { proportion 0.5; }
 
+    // Verre façon macOS : pas d'anneau néon, juste un filet clair d'1 px
+    // (plus marqué sur la fenêtre active) + grande ombre douce.
+    // Ancien style Silver Wolf : config.kdl.bak-20261223-glass
     focus-ring {
-        width 2
-        active-gradient from="#5cffe7" to="#cba6f7" angle=135
-        inactive-color "#1a1d22"
+        off
     }
 
     border {
         width 1
-        active-gradient from="#89dceb" to="#f1c5ff" angle=45
-        inactive-color "#2a3036"
+        active-gradient from="rgba(255, 255, 255, 0.34)" to="rgba(255, 255, 255, 0.10)" angle=180
+        inactive-color "rgba(255, 255, 255, 0.07)"
     }
 
     shadow {
         on
-        softness 36
-        spread 5
-        offset x=0 y=8
-        color "rgba(0, 0, 0, 0.46)"
+        softness 48
+        spread 2
+        offset x=0 y=14
+        color "rgba(0, 0, 0, 0.50)"
+        inactive-color "rgba(0, 0, 0, 0.28)"
     }
 
     insert-hint {
@@ -153,6 +155,18 @@ window-rule {
     clip-to-geometry true
 }
 
+// Applis en verre dépoli : flou derrière la fenêtre (l'appli doit être
+// translucide : Studio → Terminal → Opacité ; Vesktop : bloc @tc-glass du thème)
+window-rule {
+    match app-id=r#"^(com\.mitchellh\.ghostty|Alacritty|kitty|org\.wezfurlong\.wezterm|claude-panel|vesktop)$"#
+    background-effect {
+        xray false
+        blur true
+        noise 0.03
+        saturation 1.2
+    }
+}
+
 layer-rule {
     match namespace="waybar"
 }
@@ -184,6 +198,11 @@ layer-rule {
 layer-rule {
     match namespace="catalyst-dock"
 }
+
+// Verre dépoli des surfaces du shell : écrit par Catalyst (rice/Tokens.qml)
+// quand le thème actif l'active (chrome.glassBlur), vide sinon. niri floute la
+// région envoyée par le shell (ext-background-effect) — sans règle, rien.
+include optional=true "glass.kdl"
 
 layer-rule {
     match namespace="catalyst-atelier"
@@ -261,12 +280,8 @@ window-rule {
     match app-id="^claude-panel$"
     open-floating true
     default-floating-position x=16 y=16 relative-to="top-right"
-    geometry-corner-radius 12
+    geometry-corner-radius 14
     clip-to-geometry true
-    // Glow néon cyan/purple façon Silver Wolf sur le panel focalisé
-    focus-ring {
-        active-gradient from="#7b5cff" to="#00e5d8" angle=135
-    }
 }
 
 // --- ARCHITECTURE DES RACCOURCIS CLAVIERS (BINDS) ---

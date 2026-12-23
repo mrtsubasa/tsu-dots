@@ -178,7 +178,7 @@ Rectangle {
                 anchors.centerIn: parent
                 spacing: 6
                 Rectangle { width: 6; height: 6; radius: 3; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
-                Txt { role: "overline"; text: "// profil"; color: "white"; anchors.verticalCenter: parent.verticalCenter }
+                Txt { role: "overline"; text: (Tokens.glassBlur ? "" : "// ") + "profil"; color: "white"; anchors.verticalCenter: parent.verticalCenter }
             }
         }
 
@@ -409,7 +409,7 @@ Rectangle {
             Layout.fillWidth: true
             visible: Profile.tags.length > 0
             spacing: 6
-            Txt { role: "overline"; text: "// intérêts"; color: Theme.accent }
+            Txt { role: "overline"; text: (Tokens.glassBlur ? "" : "// ") + "intérêts"; color: Theme.accent }
             Flow {
                 Layout.fillWidth: true
                 spacing: 6
@@ -434,7 +434,7 @@ Rectangle {
             Layout.fillWidth: true
             visible: Profile.activeLinks.length > 0
             spacing: 6
-            Txt { role: "overline"; text: "// liens"; color: Theme.accent }
+            Txt { role: "overline"; text: (Tokens.glassBlur ? "" : "// ") + "liens"; color: Theme.accent }
             Flow {
                 Layout.fillWidth: true
                 spacing: 8

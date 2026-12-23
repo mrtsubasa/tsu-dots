@@ -101,7 +101,7 @@ ColumnLayout {
                 Rectangle {
                     anchors.fill: parent
                     radius: Tokens.rLg
-                    color: stripCard.current ? Qt.tint(Qt.alpha(Theme.s2, 0.96), Qt.alpha(Theme.accent, 0.16)) : Qt.alpha(Theme.s2, 0.96)
+                    color: stripCard.current ? Qt.tint(Tokens.groupFillHi, Qt.alpha(Theme.accent, 0.16)) : Tokens.groupFillHi
                     border.width: 1
                     border.color: stripCard.activeFocus ? Theme.focusRing : (stripCard.current ? Theme.accent : Theme.border)
                     Behavior on color { ColorAnimation { duration: Motion.dur(Motion.base) } }

@@ -1,0 +1,65 @@
+/* Overlays OBS Catalyst — verre façon Apple (thème Apple Glass du rice).
+   Sources navigateur OBS en 1920×1080, fond transparent. */
+:root {
+  --bg: #101012;
+  --s1: rgb(28 28 30 / 0.62);
+  --s2: rgb(44 44 46 / 0.55);
+  --text: #f5f5f7;
+  --sub: #98989d;
+  --faint: #636366;
+  --accent: #0a84ff;
+  --accent2: #64d2ff;
+  --purple: #bf5af2;
+  --green: #30d158;
+  --red: #ff453a;
+  --yellow: #ffd60a;
+  --line: rgb(255 255 255 / 0.12);
+  --line-hi: rgb(255 255 255 / 0.22);
+  --r-lg: 22px;
+  --r-md: 14px;
+  --blur: blur(28px) saturate(1.6);
+  --shadow: 0 24px 60px rgb(0 0 0 / 0.45), 0 2px 8px rgb(0 0 0 / 0.25);
+  --font: "Inter", "SF Pro Display", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "tnum" 1, "cv11" 1;
+  overflow: hidden;
+}
+/* plaque de verre : fond translucide + flou de ce qu'il y a derrière dans la scène */
+.glass {
+  background: var(--s1);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow), inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+.dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 0 4px rgb(255 69 58 / 0.18);
+  animation: pulse 1.8s ease-in-out infinite;
+}
+@keyframes pulse { 50% { opacity: 0.45; } }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+/* rendu par la Scène caméra du rice (realblur=1) : le compositeur floute
+   vraiment la scène sous les plaques → verre plus léger qu'en OBS */
+html.realblur .glass { background: rgb(28 28 30 / 0.46); }
+html.realblur .msg.glass { background: rgb(28 28 30 / 0.5); }
+html.realblur body:not(.bg) .card { background: rgb(28 28 30 / 0.5); }

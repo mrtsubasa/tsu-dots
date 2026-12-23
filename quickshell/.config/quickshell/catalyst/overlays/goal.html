@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Objectif</title>
+<link rel="stylesheet" href="glass.css">
+<style>
+  /* Barre d'objectif (follows, subs, dons…), mise à jour par l'URL.
+     Taille conseillée 560×120. */
+  .goal { position: absolute; left: 12px; top: 12px; right: 12px; padding: 16px 20px 18px; border-radius: var(--r-lg); }
+  .top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .title { font-size: 20px; font-weight: 700; }
+  .count { font-size: 18px; color: var(--sub); }
+  .count b { color: var(--text); font-weight: 700; }
+  .bar { margin-top: 12px; height: 14px; border-radius: 7px; background: rgb(255 255 255 / 0.12); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 7px; background: linear-gradient(90deg, var(--accent), var(--purple)); }
+</style>
+</head>
+<body>
+<div class="goal glass">
+  <div class="top"><span class="title" id="title"></span><span class="count" id="count"></span></div>
+  <div class="bar"><i id="fill"></i></div>
+</div>
+<script>
+  if (new URLSearchParams(location.search).get("realblur")) document.documentElement.classList.add("realblur");
+  // Paramètres : title=Objectif follows  cur=42  max=100  unit=follows
+  const q = new URLSearchParams(location.search);
+  const cur = Number(q.get("cur") || 0), max = Math.max(1, Number(q.get("max") || 100));
+  document.getElementById("title").textContent = q.get("title") || "Objectif follows";
+  document.getElementById("count").innerHTML = "<b></b> / " + max + " " + (q.get("unit") || "");
+  document.querySelector("#count b").textContent = cur;
+  document.getElementById("fill").style.width = Math.min(100, 100 * cur / max) + "%";
+</script>
+</body>
+</html>

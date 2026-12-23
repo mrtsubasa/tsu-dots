@@ -85,7 +85,7 @@ Item {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 6
-            Txt { role: "overline"; text: "// focus"; color: Theme.accent }
+            Txt { role: "overline"; text: (Tokens.glassBlur ? "" : "// ") + "focus"; color: Theme.accent }
             Txt { role: "heading"; text: root.done ? "Terminé" : (root.running ? "Concentration" : "En pause") }
             Item { Layout.fillHeight: true }
             Flow {

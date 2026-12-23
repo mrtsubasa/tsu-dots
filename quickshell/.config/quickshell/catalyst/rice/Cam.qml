@@ -203,13 +203,95 @@ Singleton {
     property string selected: ""
 
     function layer(id) { return layers.find(l => l.id === id) || null; }
+    // ---- widgets (overlays HTML de ~/.local/share/catalyst/overlays, rendus par cam_scene.py) ----
+    // source « widget:<page>?<paramètres> » ; `box` = placement par défaut à l'ajout
+    readonly property var widgets: [
+        { id: "soon", label: "Ça commence", icon: "schedule", page: "scene", query: "mode=soon&min=5&bg=1", box: [0, 0, 1, 1],
+          params: [{ k: "title", label: "Titre" }, { k: "sub", label: "Sous-titre" }, { k: "min", label: "Minutes" }, { k: "links", label: "Liens (virgules)" }] },
+        { id: "brb", label: "Pause", icon: "pause_circle", page: "scene", query: "mode=brb&bg=1", box: [0, 0, 1, 1],
+          params: [{ k: "title", label: "Titre" }, { k: "sub", label: "Sous-titre" }] },
+        { id: "end", label: "Fin du live", icon: "waving_hand", page: "scene", query: "mode=end&bg=1", box: [0, 0, 1, 1],
+          params: [{ k: "title", label: "Titre" }, { k: "sub", label: "Sous-titre" }, { k: "links", label: "Liens (virgules)" }] },
+        { id: "frame", label: "Cadre webcam", icon: "crop_free", page: "cam", query: "name=Tsu", box: [0.6, 0.56, 0.38, 0.4],
+          params: [{ k: "name", label: "Nom" }, { k: "role", label: "Rôle" }], follows: "cam" },
+        { id: "screenframe", label: "Cadre écran", icon: "web_asset", page: "screen", query: "title=Mon écran", box: [0.04, 0.05, 0.6, 0.6],
+          params: [{ k: "title", label: "Titre" }, { k: "sub", label: "Sous-titre" }, { k: "live", label: "En direct (0 = non)" }, { k: "bar", label: "Barre (0 = non)" }],
+          follows: "screen:" },
+        { id: "chat", label: "Chat Twitch", icon: "chat", page: "chat", query: "channel=", box: [0.72, 0.04, 0.26, 0.92],
+          params: [{ k: "channel", label: "Chaîne Twitch" }, { k: "max", label: "Bulles max" }] },
+        { id: "label", label: "Bandeau", icon: "title", page: "label", query: "title=Mon live", box: [0, 0, 1, 1],
+          params: [{ k: "title", label: "Titre" }, { k: "sub", label: "Sous-titre" }, { k: "icon", label: "Icône (emoji)" }] },
+        { id: "nowplaying", label: "Musique en cours", icon: "music_note", page: "nowplaying", query: "", box: [0.02, 0.8, 0.32, 0.18],
+          params: [] },
+        { id: "activity", label: "Activité", icon: "apps", page: "activity", query: "", box: [0.02, 0.6, 0.32, 0.18],
+          params: [{ k: "label", label: "Préfixe (Sur)" }, { k: "private", label: "Applis privées (+)" }, { k: "titles", label: "Titres (0 = non)" }] },
+        { id: "stats", label: "Stats du PC", icon: "monitoring", page: "stats", query: "", box: [0.7, 0.03, 0.28, 0.25],
+          params: [{ k: "title", label: "Nom du PC" }, { k: "sub", label: "Sous-titre" }] },
+        { id: "clock", label: "Horloge", icon: "schedule", page: "clock", query: "", box: [0.78, 0.03, 0.2, 0.16],
+          params: [{ k: "seconds", label: "Secondes (1)" }] },
+        { id: "socials", label: "Réseaux", icon: "share", page: "socials", query: "links=twitch:ta_chaine,discord:ton_serveur,github:mrtsubasa", box: [0.02, 0.03, 0.3, 0.11],
+          params: [{ k: "links", label: "réseau:pseudo,…" }, { k: "every", label: "Secondes" }] },
+        { id: "goal", label: "Objectif", icon: "flag", page: "goal", query: "title=Objectif follows&cur=0&max=100", box: [0.34, 0.03, 0.32, 0.13],
+          params: [{ k: "title", label: "Titre" }, { k: "cur", label: "Actuel" }, { k: "max", label: "Objectif" }, { k: "unit", label: "Unité" }] },
+        { id: "ticker", label: "Annonces", icon: "campaign", page: "ticker", query: "", box: [0, 0, 1, 1],
+          params: [{ k: "msgs", label: "Messages (|)" }, { k: "badge", label: "Étiquette" }, { k: "every", label: "Secondes" }] }
+    ]
+    function isWidget(src) { return String(src || "").indexOf("widget:") === 0; }
+    function widgetParams(src) {
+        const out = {};
+        const q = String(src).split("?")[1] || "";
+        q.split("&").filter(s => s.length).forEach(kv => {
+            const i = kv.indexOf("=");
+            out[decodeURIComponent(i < 0 ? kv : kv.slice(0, i))] = i < 0 ? "" : decodeURIComponent(kv.slice(i + 1).replace(/\+/g, " "));
+        });
+        return out;
+    }
+    function widgetOf(src) {
+        if (!isWidget(src)) return null;
+        const page = String(src).slice(7).split("?")[0];
+        const p = widgetParams(src);
+        return widgets.find(w => w.page === page && (page !== "scene" || w.query.indexOf("mode=" + (p.mode || "soon")) === 0)) || null;
+    }
+    function widgetSource(page, params) {
+        const q = Object.keys(params).filter(k => String(params[k]).length).map(k => encodeURIComponent(k) + "=" + encodeURIComponent(params[k])).join("&");
+        return "widget:" + page + (q.length ? "?" + q : "");
+    }
+    function addWidget(kind) {
+        const w = widgets.find(x => x.id === kind);
+        if (!w) return;
+        // cadre : épouse le calque sélectionné s'il est de la bonne source
+        // (sinon le premier calque écran / webcam de la scène)
+        let box = w.box;
+        if (w.follows) {
+            const match = l => l && (w.follows === "cam" ? l.source === "cam" : String(l.source).indexOf(w.follows) === 0);
+            const ref = match(layer(selected)) ? layer(selected) : layers.find(match);
+            if (ref)
+                box = [ref.x, ref.y, ref.w, ref.h];
+        }
+        addLayer("widget:" + w.page + "?" + w.query);
+        updateLayer(selected, { x: box[0], y: box[1], w: box[2], h: box[3], glass: true });
+    }
+    function setWidgetParam(id, key, value) {
+        const l = layer(id);
+        if (!l || !isWidget(l.source)) return;
+        const p = widgetParams(l.source);
+        p[key] = value;
+        updateLayer(id, { source: widgetSource(l.source.slice(7).split("?")[0], p) });
+    }
+
     function sourceLabel(src) {
         if (src === "cam") return "Webcam";
         if (src.indexOf("screen:") === 0) return "Écran " + src.slice(7);
+        if (isWidget(src)) {
+            const w = widgetOf(src);
+            const p = widgetParams(src);
+            return "Widget · " + (w ? w.label : src.slice(7).split("?")[0]) + (p.title ? " — " + p.title : (p.channel ? " — " + p.channel : ""));
+        }
         return src.split("/").pop();
     }
     function sourceIcon(src) {
         if (src === "cam") return "videocam";
+        if (isWidget(src)) { const w = widgetOf(src); return w ? w.icon : "widgets"; }
         return src.indexOf("screen:") === 0 ? "desktop_windows" : "image";
     }
     function _setLayers(next, save) {

@@ -18,7 +18,9 @@ Text {
         body: { f: Theme.uiFont, s: Tokens.fBody, w: Font.Normal, t: 0 },
         label: { f: Theme.uiFont, s: Tokens.fLabel, w: Font.Medium, t: 0 },
         caption: { f: Theme.uiFont, s: Tokens.fCaption, w: Font.Normal, t: 0.1 },
-        overline: { f: Theme.monoFont, s: Tokens.fOverline - 1, w: Font.DemiBold, t: Tokens.trackOverline },
+        // thèmes verre (Apple) : titre de section discret, police UI, casse normale
+        overline: Tokens.glassBlur ? { f: Theme.uiFont, s: Tokens.fCaption, w: Font.DemiBold, t: 0 }
+                                   : { f: Theme.monoFont, s: Tokens.fOverline - 1, w: Font.DemiBold, t: Tokens.trackOverline },
         mono: { f: Theme.monoFont, s: Tokens.fLabel, w: Font.Normal, t: 0 }
     })
     readonly property var spec: _spec[role] || _spec.body
@@ -28,7 +30,7 @@ Text {
     font.pixelSize: spec.s
     font.weight: strong ? Font.DemiBold : spec.w
     font.letterSpacing: spec.t
-    font.capitalization: role === "overline" ? Font.AllUppercase : Font.MixedCase
+    font.capitalization: role === "overline" && !Tokens.glassBlur ? Font.AllUppercase : Font.MixedCase
     font.features: role === "mono" || role === "display" || role === "hero" ? ({ "tnum": 1 }) : ({})
     elide: Text.ElideRight
     maximumLineCount: wrapMode === Text.NoWrap ? 1 : 40

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Chat</title>
+<link rel="stylesheet" href="glass.css">
+<style>
+  /* Chat Twitch en bulles de verre, les plus récents en bas.
+     Source navigateur conseillée : 460×1000. */
+  #list {
+    position: absolute; left: 16px; right: 16px; bottom: 16px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .msg {
+    padding: 12px 16px 13px; border-radius: 18px;
+    /* OBS ne floute pas ce qui est derrière une source navigateur : bulle plus
+       dense pour rester lisible sur un jeu */
+    background: rgb(28 28 30 / 0.78);
+    animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .msg.out { opacity: 0; transform: translateY(-6px); }
+  .who { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
+  .badge {
+    font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px;
+    background: rgb(255 255 255 / 0.12); color: var(--sub);
+  }
+  .text { margin-top: 4px; font-size: 18px; line-height: 1.35; color: var(--text); word-wrap: break-word; }
+  .text img { height: 26px; vertical-align: -6px; }
+  .status { position: absolute; left: 16px; top: 16px; padding: 8px 14px; border-radius: 999px; font-size: 14px; color: var(--sub); }
+</style>
+</head>
+<body>
+<div class="status glass" id="status" hidden></div>
+<div id="list"></div>
+<script>
+  if (new URLSearchParams(location.search).get("realblur")) document.documentElement.classList.add("realblur");
+  // Paramètres : channel=ta_chaine (Twitch, lecture anonyme, sans compte)
+  //   max=8 (bulles affichées)   fade=60 (secondes avant disparition, 0 = jamais)
+  //   demo=1 (messages factices pour régler la mise en page)
+  const q = new URLSearchParams(location.search);
+  const channel = (q.get("channel") || "").toLowerCase().replace(/^#/, "");
+  const max = Number(q.get("max") || 8);
+  const fade = Number(q.get("fade") || 60);
+  const list = document.getElementById("list");
+  const status = document.getElementById("status");
+  const palette = ["#64d2ff", "#bf5af2", "#30d158", "#ffd60a", "#ff9f0a", "#ff375f", "#5e5ce6"];
+
+  function colorFor(name, given) {
+    if (given) return given;
+    let h = 0;
+    for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    return palette[h % palette.length];
+  }
+
+  function add(user, text, color, badges, emotes) {
+    const el = document.createElement("div");
+    el.className = "msg glass";
+    const who = document.createElement("div");
+    who.className = "who";
+    who.style.color = colorFor(user, color);
+    who.textContent = user;
+    for (const b of badges) {
+      const s = document.createElement("span");
+      s.className = "badge";
+      s.textContent = b;
+      who.append(s);
+    }
+    const body = document.createElement("div");
+    body.className = "text";
+    // émotes Twitch : remplacées par leur image, le reste reste du texte
+    if (emotes && emotes.length) {
+      emotes.sort((a, b) => a.start - b.start);
+      let i = 0;
+      const chars = [...text];
+      for (const e of emotes) {
+        body.append(chars.slice(i, e.start).join(""));
+        const img = document.createElement("img");
+        img.src = "https://static-cdn.jtvnw.net/emoticons/v2/" + e.id + "/default/dark/2.0";
+        img.alt = chars.slice(e.start, e.end + 1).join("");
+        body.append(img);
+        i = e.end + 1;
+      }
+      body.append(chars.slice(i).join(""));
+    } else {
+      body.textContent = text;
+    }
+    el.append(who, body);
+    list.append(el);
+    while (list.children.length > max) list.firstElementChild.remove();
+    if (fade > 0)
+      setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 900); }, fade * 1000);
+  }
+
+  function parseTags(raw) {
+    const tags = {};
+    raw.slice(1).split(";").forEach(kv => { const [k, v] = kv.split("="); tags[k] = v || ""; });
+    return tags;
+  }
+
+  function connect() {
+    // IRC Twitch en WebSocket, connexion anonyme (justinfan) : lecture seule
+    const ws = new WebSocket("wss://irc-ws.chat.twitch.tv:443");
+    ws.onopen = () => {
+      ws.send("CAP REQ :twitch.tv/tags twitch.tv/commands");
+      ws.send("PASS SCHMOOPIIE");
+      ws.send("NICK justinfan" + Math.floor(10000 + Math.random() * 80000));
+      ws.send("JOIN #" + channel);
+      status.hidden = true;
+    };
+    ws.onmessage = ev => {
+      for (const line of ev.data.split("\r\n")) {
+        if (!line) continue;
+        if (line.startsWith("PING")) { ws.send("PONG :tmi.twitch.tv"); continue; }
+        const m = line.match(/^(@\S+ )?:(\w+)!\S+ PRIVMSG #\S+ :(.*)$/);
+        if (!m) continue;
+        const tags = m[1] ? parseTags(m[1].trim()) : {};
+        const badges = [];
+        if ((tags.badges || "").includes("broadcaster")) badges.push("Streamer");
+        else if ((tags.badges || "").includes("moderator")) badges.push("Modo");
+        else if ((tags.badges || "").includes("subscriber")) badges.push("Abonné");
+        const emotes = [];
+        (tags.emotes || "").split("/").filter(Boolean).forEach(part => {
+          const [id, pos] = part.split(":");
+          pos.split(",").forEach(r => { const [s, e] = r.split("-").map(Number); emotes.push({ id, start: s, end: e }); });
+        });
+        let text = m[3];
+        if (text.startsWith("\u0001ACTION ")) text = text.slice(8, -1);
+        add(tags["display-name"] || m[2], text, tags.color, badges, emotes);
+      }
+    };
+    ws.onclose = () => {
+      status.hidden = false;
+      status.textContent = "Reconnexion au chat…";
+      setTimeout(connect, 3000);
+    };
+  }
+
+  if (q.get("demo") === "1") {
+    const demo = [
+      ["tsu", "Bienvenue sur le live ! Ce soir : refonte du rice en mode Apple", ["Streamer"]],
+      ["Rosea", "le flou derrière les panneaux est trop propre", []],
+      ["Adam", "c'est quoi le thème du terminal ?", ["Abonné"]],
+      ["Jacky", "les notifs façon macOS 🔥", []],
+      ["Scarlxrd", "tu partages les dotfiles ?", ["Modo"]]
+    ];
+    demo.forEach((d, i) => setTimeout(() => add(d[0], d[1], null, d[2], []), i * 150));
+  } else if (channel) {
+    connect();
+  } else {
+    status.hidden = false;
+    status.textContent = "Ajoute ?channel=ta_chaine à l'URL";
+  }
+</script>
+</body>
+</html>

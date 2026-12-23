@@ -12,7 +12,9 @@ Lancé par cam-filter.sh (preset « scene »).
 
   cam_scene.py <webcam> <sink> <scene.json> <preview.jpg>
 
-Calque : { id, source: "cam" | "screen:<sortie>" | "image:<chemin>", visible,
+Calque : { id, source: "cam" | "screen:<sortie>" | "image:<chemin>"
+           | "widget:<page>?<paramètres>" (overlays/<page>.html, voir WIDGET_DESIGN ;
+             verre réel : glass), visible,
            x, y, w, h (0..1), fit: "cover"|"contain", filter, brightness (-1..1),
            contrast (0..2), saturation (0..2), opacity (0..1), radius (0..0.5),
            mirror, cutout }
@@ -20,11 +22,13 @@ Calque : { id, source: "cam" | "screen:<sortie>" | "image:<chemin>", visible,
 import ctypes
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 
 import cv2
 import numpy as np
@@ -95,6 +99,17 @@ class ScreenFeed(Feed):
         self.proc = None
 
     def size(self):
+        # niri : taille du mode courant (hyprctl n'y répond pas → écran jamais capturé)
+        if os.environ.get("NIRI_SOCKET"):
+            out = subprocess.run(["niri", "msg", "--json", "outputs"], capture_output=True, text=True, check=False)
+            o = json.loads(out.stdout or "{}").get(self.output)
+            if not o or o.get("current_mode") is None:
+                return None
+            mode = o["modes"][o["current_mode"]]
+            w, h = mode["width"], mode["height"]
+            if (o.get("logical") or {}).get("transform", "Normal") in ("90", "270", "Flipped90", "Flipped270"):
+                w, h = h, w
+            return OW, 2 * round(OW * h / w / 2)
         out = subprocess.run(["hyprctl", "monitors", "-j"], capture_output=True, text=True, check=False)
         for m in json.loads(out.stdout or "[]"):
             if m.get("name") == self.output:
@@ -165,6 +180,227 @@ class ImageFeed(Feed):
         self.publish(img)
 
 
+OVERLAYS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "overlays")
+CHROMIUM = next((p for p in ("/usr/bin/chromium", "/usr/bin/google-chrome-stable") if os.path.exists(p)), None)
+# largeur de mise en page de chaque overlay (la page est zoomée à la taille du calque)
+WIDGET_DESIGN = {"scene": 1920, "label": 1920, "cam": 640, "screen": 1200, "chat": 460, "nowplaying": 520,
+                 "stats": 420, "activity": 520, "clock": 360, "socials": 520, "goal": 560, "ticker": 1920}
+# pages qui changent seules (rafraîchies chaque seconde)
+WIDGET_LIVE = {"chat", "nowplaying", "activity", "stats", "clock", "socials", "ticker"}
+
+
+def _run(cmd, timeout=1.5):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=False).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def data_nowplaying(_state, _params):
+    """Morceau en cours (MPRIS via playerctl) pour nowplaying.html."""
+    sep = "\x1f"
+    out = _run(["playerctl", "metadata", "--format",
+                sep.join(["{{title}}", "{{artist}}", "{{mpris:artUrl}}", "{{status}}", "{{position}}", "{{mpris:length}}"])])
+    parts = out.rstrip("\n").split(sep)
+    if len(parts) < 6 or not parts[0]:
+        return {}
+    num = lambda s: int(s) / 1e6 if s.strip().isdigit() else 0  # noqa: E731  (µs → s)
+    return {"title": parts[0], "artist": parts[1], "art": parts[2], "status": parts[3],
+            "pos": num(parts[4]), "len": num(parts[5])}
+
+
+def data_stats(state, _params):
+    """CPU (delta /proc/stat), RAM (/proc/meminfo), GPU NVIDIA (nvidia-smi, 1 fois / 2 s)."""
+    with open("/proc/stat", encoding="ascii") as f:
+        v = [int(x) for x in f.readline().split()[1:]]
+    idle, total = v[3] + v[4], sum(v)
+    prev = state.get("cpu", (idle, total))
+    state["cpu"] = (idle, total)
+    cpu = 1 - (idle - prev[0]) / max(1, total - prev[1]) if total != prev[1] else 0
+    mem = {}
+    with open("/proc/meminfo", encoding="ascii") as f:
+        for line in f:
+            k, val = line.split(":")
+            mem[k] = int(val.split()[0])
+    gib = 1024 * 1024
+    now = time.monotonic()
+    if now - state.get("gpu_t", 0) > 2:
+        state["gpu_t"] = now
+        g = _run(["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu", "--format=csv,noheader,nounits"])
+        try:
+            u, t = (float(x) for x in g.split("\n")[0].split(","))
+            state["gpu"] = (u / 100, t)
+        except ValueError:
+            state["gpu"] = (-1, 0)
+    gu, gt = state.get("gpu", (-1, 0))
+    return {"cpu": max(0.0, min(1.0, cpu)), "gpu": gu, "gpuTemp": gt,
+            "ramUsed": (mem["MemTotal"] - mem["MemAvailable"]) / gib, "ramTotal": mem["MemTotal"] / gib}
+
+
+APP_DIRS = [os.path.join(HOME, ".local/share/applications"), "/usr/share/applications",
+            os.path.join(HOME, ".local/share/flatpak/exports/share/applications"),
+            "/var/lib/flatpak/exports/share/applications"]
+ICON_THEMES = ["Papirus-Dark", "Papirus", "hicolor", "Adwaita", "breeze-dark"]
+# applis dont le titre de fenêtre peut montrer du privé en live : nom seul
+PRIVATE_APPS = {"discord", "vesktop", "webcord", "legcord", "signal", "telegram", "org.telegram.desktop",
+                "whatsapp", "thunderbird", "org.mozilla.thunderbird", "keepassxc", "org.keepassxc.keepassxc",
+                "bitwarden", "com.bitwarden.desktop", "1password", "element", "im.riot.riot", "evolution"}
+
+
+def desktop_entry(app_id, cache={}):  # pylint: disable=dangerous-default-value
+    """(Nom, chemin d'icône) depuis le .desktop de l'appli, mis en cache."""
+    if app_id in cache:
+        return cache[app_id]
+    low = app_id.lower()
+
+    def read(path):
+        fields = {}
+        try:
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                for line in fh:
+                    if line.startswith("[") and fields:
+                        break           # première section seulement ([Desktop Entry])
+                    k, _, v = line.partition("=")
+                    if k in ("Name", "Icon", "StartupWMClass") and k not in fields:
+                        fields[k] = v.strip()
+        except OSError:
+            pass
+        return fields
+
+    entries = []
+    for d in APP_DIRS:
+        try:
+            entries += [os.path.join(d, f) for f in os.listdir(d) if f.endswith(".desktop")]
+        except OSError:
+            pass
+    # 1) nom de fichier exact, 2) StartupWMClass, 3) approximatif
+    found = next((read(p) for p in entries if os.path.basename(p).lower() == low + ".desktop"), None)
+    if not found:
+        found = next((f for f in map(read, entries) if f.get("StartupWMClass", "").lower() == low), None)
+    if not found:
+        found = next((read(p) for p in entries if low.split(".")[-1] in os.path.basename(p).lower()), None)
+    found = found or {}
+    cache[app_id] = (found.get("Name") or app_id.split(".")[-1].capitalize(), icon_path(found.get("Icon") or low))
+    return cache[app_id]
+
+
+def icon_path(icon):
+    if icon.startswith("/"):
+        return icon if os.path.exists(icon) else ""
+    for theme in ICON_THEMES:
+        for sub in ("128x128/apps", "64x64/apps", "48x48/apps", "scalable/apps", "256x256/apps"):
+            for ext in (".svg", ".png"):
+                p = os.path.join("/usr/share/icons", theme, sub, icon + ext)
+                if os.path.exists(p):
+                    return p
+    p = os.path.join("/usr/share/pixmaps", icon + ".png")
+    return p if os.path.exists(p) else ""
+
+
+def detail_of(title, app_name):
+    """Ce qui est fait dans l'appli, depuis le titre : retire le nom de l'appli,
+    puis sépare « principal — secondaire »."""
+    # symboles décoratifs en tête (spinner « ◐ » d'un terminal, puces…)
+    t = re.sub(r"^[^\w(\[«\"'~/.]+", "", title.strip())
+    for sep in (" — ", " - ", " – ", " | "):
+        tail = sep + app_name
+        if app_name and t.lower().endswith(tail.lower()):
+            t = t[:-len(tail)]
+    for sep in (" — ", " – ", " - ", " | "):
+        if sep in t:
+            main, rest = t.split(sep, 1)
+            return main.strip(), rest.strip()
+    return t, ""
+
+
+def data_activity(state, params):
+    """Fenêtre au premier plan (niri, sinon Hyprland) → appli + activité."""
+    win = {}
+    if os.environ.get("NIRI_SOCKET"):
+        try:
+            win = json.loads(_run(["niri", "msg", "--json", "focused-window"]) or "{}") or {}
+        except ValueError:
+            win = {}
+        app_id, title = win.get("app_id") or "", win.get("title") or ""
+    else:
+        try:
+            win = json.loads(_run(["hyprctl", "activewindow", "-j"]) or "{}") or {}
+        except ValueError:
+            win = {}
+        app_id, title = win.get("class") or "", win.get("title") or ""
+    if not app_id:
+        return {}
+    if app_id != state.get("app"):
+        state["app"], state["since"] = app_id, time.time()
+    name, icon = desktop_entry(app_id)
+    private = PRIVATE_APPS | {s.strip().lower() for s in params.get("private", "").split(",") if s.strip()}
+    hidden = app_id.lower() in private or name.lower() in private or params.get("titles") == "0"
+    main, sub = ("", "") if hidden else detail_of(title, name)
+    return {"app": name, "icon": ("file://" + icon) if icon else "", "main": main, "sub": sub,
+            "since": state["since"], "private": hidden}
+
+
+WIDGET_DATA = {"nowplaying": data_nowplaying, "stats": data_stats, "activity": data_activity}
+
+
+class WidgetFeed(Feed):
+    """Overlay HTML (overlays/<nom>.html) rendu avec sa transparence par un
+    Chromium headless persistant (Playwright). Source « widget:<nom>?<paramètres> ».
+    Rafraîchi chaque seconde s'il bouge (chat, compte à rebours), sinon toutes les 4 s."""
+
+    def __init__(self, spec):
+        super().__init__()
+        name, _, query = spec.partition("?")
+        self.name = name if name in WIDGET_DESIGN else "label"
+        self.query = query
+        self.want = (OW, OH)      # taille du calque, fixée par la boucle principale
+        self.live = self.name in WIDGET_LIVE or (self.name == "scene" and ("mode=" not in query or "mode=soon" in query))
+        self.state = {}           # mémoire des collecteurs de données (delta CPU…)
+        self.params = dict(urllib.parse.parse_qsl(query))
+
+    def url(self):
+        q = self.query + ("&" if self.query else "") + "realblur=1"
+        return "file://" + os.path.join(OVERLAYS, self.name + ".html") + "?" + q
+
+    def run(self):
+        try:
+            from playwright.sync_api import sync_playwright  # pylint: disable=import-outside-toplevel
+        except ImportError as e:
+            print("widgets indisponibles (playwright) :", e, file=sys.stderr)
+            return
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=CHROMIUM, args=["--disable-gpu", "--hide-scrollbars"])
+            page, size = None, None
+            try:
+                while self.alive:
+                    w, h = self.want
+                    if (w, h) != size:
+                        size = (w, h)
+                        design = WIDGET_DESIGN[self.name]
+                        zoom = w / design
+                        if page:
+                            page.close()
+                        page = browser.new_page(viewport={"width": design, "height": max(1, round(h / zoom))},
+                                                device_scale_factor=zoom)
+                        page.goto(self.url())
+                        page.wait_for_timeout(1200)       # polices + animations d'entrée
+                    collect = WIDGET_DATA.get(self.name)
+                    if collect:
+                        try:
+                            page.evaluate("d => window.update && window.update(d)", collect(self.state, self.params))
+                        except Exception as e:  # pylint: disable=broad-except
+                            print("widget", self.name, ":", e, file=sys.stderr)
+                    png = page.screenshot(omit_background=True, animations="disabled")
+                    img = cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_UNCHANGED)
+                    if img is not None and img.ndim == 3 and img.shape[2] == 4:
+                        self.publish(img)
+                    until = time.monotonic() + (1.0 if self.live else 4.0)
+                    while self.alive and time.monotonic() < until and self.want == size:
+                        time.sleep(0.1)
+            finally:
+                browser.close()
+
+
 def make_feed(source):
     if source == "cam":
         return CamFeed()
@@ -172,6 +408,8 @@ def make_feed(source):
         return ScreenFeed(source[7:])
     if source.startswith("image:"):
         return ImageFeed(source[6:])
+    if source.startswith("widget:"):
+        return WidgetFeed(source[7:])
     return None
 
 
@@ -386,6 +624,24 @@ def blend(canvas, img, alpha, opacity, px, py):
     canvas[y0:y1, x0:x1] = (part * a + canvas[y0:y1, x0:x1] * (1 - a)).astype(np.uint8)
 
 
+def blend_widget(canvas, bgra, w, h, px, py, opacity, glass):
+    """Colle un overlay BGRA ; avec `glass`, la scène sous ses plaques
+    translucides est floutée d'abord (verre dépoli réel, ce qu'OBS ne fait pas)."""
+    if bgra.shape[1] != w or bgra.shape[0] != h:
+        bgra = cv2.resize(bgra, (w, h), interpolation=cv2.INTER_AREA)
+    x0, y0, x1, y1 = max(px, 0), max(py, 0), min(px + w, OW), min(py + h, OH)
+    if x0 >= x1 or y0 >= y1:
+        return
+    part = bgra[y0 - py:y1 - py, x0 - px:x1 - px]
+    a = part[..., 3:4].astype(np.float32) * (opacity / 255.0)
+    region = canvas[y0:y1, x0:x1]
+    under = region
+    if glass:
+        k = np.clip(a * 4.0, 0.0, 1.0)      # même une plaque légère floute ce qu'elle couvre
+        under = cv2.GaussianBlur(region, (0, 0), 14) * k + region * (1.0 - k)
+    canvas[y0:y1, x0:x1] = (part[..., :3] * a + under * (1.0 - a)).astype(np.uint8)
+
+
 def load_scene(previous):
     try:
         with open(SCENE, encoding="utf-8") as f:
@@ -455,12 +711,20 @@ def main():
             seen = set()
             for layer in layers:
                 feed = feeds.get(layer["source"])
-                if feed is None or feed.frame is None:
+                if feed is None:
                     continue
                 w = max(2, round(float(layer.get("w", 1)) * OW))
                 h = max(2, round(float(layer.get("h", 1)) * OH))
                 px = round(float(layer.get("x", 0)) * OW)
                 py = round(float(layer.get("y", 0)) * OH)
+                if isinstance(feed, WidgetFeed):
+                    feed.want = (w, h)
+                    if feed.frame is not None:
+                        blend_widget(canvas, feed.frame, w, h, px, py, float(layer.get("opacity", 1)),
+                                     layer.get("glass", True))
+                    continue
+                if feed.frame is None:
+                    continue
                 lid = layer.get("id", layer["source"])
                 seen.add(lid)
                 # image inchangée + filtre statique : pas de recalcul

@@ -27,7 +27,7 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
-            Txt { role: "overline"; text: "// audio"; color: Theme.accent; Layout.fillWidth: true }
+            Txt { role: "overline"; text: (Tokens.glassBlur ? "" : "// ") + "audio"; color: Theme.accent; Layout.fillWidth: true }
             Txt {
                 role: "caption"
                 text: Players.has ? (Players.title || "") : "silence"

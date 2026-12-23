@@ -26,9 +26,9 @@ Item {
         id: bg
         anchors.fill: parent
         radius: Tokens.rLg
-        color: root.active ? Qt.alpha(root.accent, 0.13) : Theme.s3
+        color: root.active ? (Tokens.glassBlur ? Qt.alpha(Theme.text, 0.16) : Qt.alpha(root.accent, 0.13)) : (Tokens.glassBlur ? Qt.alpha(Theme.text, 0.07) : Theme.s3)
         border.width: 1
-        border.color: root.active ? Qt.alpha(root.accent, 0.32) : Theme.border
+        border.color: root.active && !Tokens.glassBlur ? Qt.alpha(root.accent, 0.32) : Theme.border
         Behavior on color { ColorAnimation { duration: Motion.dur(Motion.base) } }
         Behavior on border.color { ColorAnimation { duration: Motion.dur(Motion.base) } }
         scale: main.pressed ? 0.98 : 1
@@ -40,7 +40,8 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         width: parent.width * 0.6
         height: 1
-        opacity: root.active ? 1 : 0
+        // trait d'accent « HUD » : absent en thème verre
+        opacity: root.active && !Tokens.glassBlur ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.dur(Motion.base) } }
         gradient: Gradient {
             orientation: Gradient.Horizontal
@@ -68,8 +69,8 @@ Item {
         Rectangle {
             Layout.preferredWidth: 38
             Layout.preferredHeight: 38
-            radius: Tokens.rMd
-            color: root.active ? root.accent : Theme.s4
+            radius: Tokens.glassBlur ? height / 2 : Tokens.rMd
+            color: root.active ? root.accent : (Tokens.glassBlur ? Qt.alpha(Theme.text, 0.12) : Theme.s4)
             Behavior on color { ColorAnimation { duration: Motion.dur(Motion.base) } }
             Icon {
                 anchors.centerIn: parent

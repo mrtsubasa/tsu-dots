@@ -115,7 +115,9 @@ Singleton {
             return s;
         if (s.startsWith("/"))
             return "file://" + s;
-        return "image://icon/" + s;
+        // nom d'icône de thème : "" si absente (sinon Qt affiche son damier
+        // magenta « introuvable » comme une image chargée)
+        return Quickshell.iconPath(s, true);
     }
 
     // clé de surcharge d'icône pour une notif (desktopEntry sinon nom d'app)

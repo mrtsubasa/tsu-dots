@@ -15,7 +15,7 @@ export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 ENGINE="$HOME/.config/niri/scripts/claude_panel.sh"
 STATE_DIR="$HOME/.cache/claude-panel"
 LASTDIR_FILE="$STATE_DIR/lastdir"
-ROFI=(rofi -dmenu -i -theme-str 'window { width: 45%; } listview { lines: 14; }')
+ROFI=(rofi -dmenu -i -theme "$HOME/.config/niri/scripts/ai_menu.rasi" -theme-str 'window { width: 40%; } listview { lines: 14; }')
 
 refresh_labels() {
     CUR_ENGINE="$(ai_last_engine)"

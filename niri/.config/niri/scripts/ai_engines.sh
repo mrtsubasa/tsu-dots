@@ -61,5 +61,5 @@ $(ai_engines_available)
 EOF
     [ -z "$menu" ] && return 1
     printf '%s' "${menu%$'\n'}" \
-        | rofi -dmenu -i -p "🤖 IA" -theme-str 'window { width: 28%; } listview { lines: 12; }'
+        | rofi -dmenu -i -p "IA" -theme "$HOME/.config/niri/scripts/ai_menu.rasi" -theme-str 'window { width: 26%; }'
 }

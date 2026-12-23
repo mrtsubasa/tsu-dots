@@ -1,0 +1,36 @@
+{
+  "id": "apple-glass",
+  "label": "Apple Glass",
+  "description": "Façon macOS — gris système, bleu Apple, verre dépoli flouté par le compositeur.",
+  "identity": "apple",
+  "mode": "dark",
+  "effects": {
+    "glow": 0,
+    "glass": 0.6
+  },
+  "hyprland": {
+    "active": "#0A84FF",
+    "active2": "#64D2FF",
+    "inactive": "#2C2C2E"
+  },
+  "palette": {
+    "background": "#101012",
+    "blueDark": "#08080A",
+    "surface0": "#161618",
+    "surface1": "#1C1C1E",
+    "surface2": "#2C2C2E",
+    "surface3": "#3A3A3C",
+    "text": "#F5F5F7",
+    "textReverse": "#FFFFFF",
+    "subtext": "#98989D",
+    "subtextReverse": "#636366",
+    "accent": "#0A84FF",
+    "electric": "#64D2FF",
+    "signature": "#BF5AF2",
+    "greyBlue": "#8E8E93",
+    "success": "#30D158",
+    "warning": "#FFD60A",
+    "error": "#FF453A",
+    "muted": "#48484A"
+  }
+}

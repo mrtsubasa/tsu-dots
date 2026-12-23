@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Stats du PC</title>
+<link rel="stylesheet" href="glass.css">
+<style>
+  /* Stats du PC (CPU, GPU, RAM) — données envoyées par la Scène caméra.
+     Dans OBS, seulement demo=1. Taille conseillée 420×190. */
+  .card { position: absolute; left: 12px; top: 12px; right: 12px; padding: 16px 18px; border-radius: var(--r-lg); }
+  .head { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; font-weight: 650; color: var(--sub); }
+  .head b { color: var(--text); font-size: 17px; }
+  .rows { margin-top: 12px; display: grid; gap: 11px; }
+  .row { display: grid; grid-template-columns: 52px 1fr 78px; align-items: center; gap: 10px; font-size: 15px; }
+  .row span:first-child { font-weight: 700; }
+  .row span:last-child { text-align: right; color: var(--sub); }
+  .bar { height: 8px; border-radius: 4px; background: rgb(255 255 255 / 0.12); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 4px; transition: width 0.6s ease; }
+  #cpu i { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  #gpu i { background: linear-gradient(90deg, var(--green), #66d4cf); }
+  #ram i { background: linear-gradient(90deg, var(--purple), #ff6bd6); }
+</style>
+</head>
+<body>
+<div class="card glass">
+  <div class="head"><b id="host">Mon PC</b><span id="sys"></span></div>
+  <div class="rows">
+    <div class="row"><span>CPU</span><span class="bar" id="cpu"><i></i></span><span id="cpuT">–</span></div>
+    <div class="row"><span>GPU</span><span class="bar" id="gpu"><i></i></span><span id="gpuT">–</span></div>
+    <div class="row"><span>RAM</span><span class="bar" id="ram"><i></i></span><span id="ramT">–</span></div>
+  </div>
+</div>
+<script>
+  if (new URLSearchParams(location.search).get("realblur")) document.documentElement.classList.add("realblur");
+  const q = new URLSearchParams(location.search);
+  document.getElementById("host").textContent = q.get("title") || "Mon PC";
+  document.getElementById("sys").textContent = q.get("sub") || "CachyOS · niri";
+  const set = (id, frac, text) => {
+    document.querySelector("#" + id + " i").style.width = Math.max(0, Math.min(100, frac * 100)) + "%";
+    document.getElementById(id + "T").textContent = text;
+  };
+  // d = { cpu: 0..1, gpu: 0..1, gpuTemp: °C, ramUsed: Gio, ramTotal: Gio }
+  window.update = d => {
+    if (!d) return;
+    set("cpu", d.cpu, Math.round(d.cpu * 100) + " %");
+    set("gpu", d.gpu, d.gpu < 0 ? "–" : Math.round(d.gpu * 100) + " %" + (d.gpuTemp ? " · " + Math.round(d.gpuTemp) + "°" : ""));
+    set("ram", d.ramTotal ? d.ramUsed / d.ramTotal : 0, d.ramUsed.toFixed(1) + " Go");
+  };
+  if (q.get("demo") === "1") window.update({ cpu: 0.23, gpu: 0.36, gpuTemp: 54, ramUsed: 14.2, ramTotal: 31.3 });
+</script>
+</body>
+</html>

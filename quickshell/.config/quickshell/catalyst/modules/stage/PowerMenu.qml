@@ -149,7 +149,7 @@ FocusScope {
                 spacing: 3
                 Txt {
                     role: "overline"
-                    text: "// session · " + Identity.userLogin + "@" + Identity.hostName
+                    text: (Tokens.glassBlur ? "" : "// ") + "session · " + Identity.userLogin + "@" + Identity.hostName
                     color: root.destructiveArmed ? Theme.error : Theme.accent
                 }
                 Txt {

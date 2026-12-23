@@ -201,6 +201,22 @@ ColumnLayout {
         }
         Button { variant: "secondary"; icon: "image"; text: "Image…"; onClicked: Cam.pickLayerImage("+") }
     }
+    // widgets façon Apple (overlays HTML rendus en verre réel par le compositeur)
+    Txt { text: "Widgets"; role: "overline"; color: Theme.textFaint }
+    Flow {
+        Layout.fillWidth: true
+        spacing: 6
+        Repeater {
+            model: Cam.widgets
+            Button {
+                required property var modelData
+                variant: "secondary"
+                icon: modelData.icon
+                text: modelData.label
+                onClicked: Cam.addWidget(modelData.id)
+            }
+        }
+    }
 
     // ---- calques (le plus haut en premier) ----
     Txt { text: "Calques"; role: "overline"; color: Theme.textFaint; visible: Cam.layerIds.length > 0 }
@@ -291,6 +307,62 @@ ColumnLayout {
         }
 
         Divider { Layout.fillWidth: true }
+
+        // ---- widget : ses paramètres ----
+        ColumnLayout {
+            id: wbox
+            readonly property var w: root.sel ? Cam.widgetOf(root.sel.source) : null
+            readonly property var params: root.sel && Cam.isWidget(root.sel.source) ? Cam.widgetParams(root.sel.source) : ({})
+            visible: !!w
+            Layout.fillWidth: true
+            spacing: 8
+            Txt { text: wbox.w ? "Widget · " + wbox.w.label : ""; role: "overline"; color: Theme.textFaint }
+            Repeater {
+                model: wbox.w ? wbox.w.params : []
+                RowLayout {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    spacing: 10
+                    Txt { Layout.preferredWidth: 110; role: "label"; color: Theme.textSub; text: parent.modelData.label }
+                    Field {
+                        Layout.fillWidth: true
+                        placeholder: "Entrée pour appliquer"
+                        text: wbox.params[parent.modelData.k] || ""
+                        onAccepted: value => Cam.setWidgetParam(Cam.selected, parent.modelData.k, value)
+                    }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                visible: !!wbox.w && wbox.w.page === "scene"
+                Txt { Layout.fillWidth: true; role: "label"; text: "Fond dégradé" }
+                Toggle {
+                    checked: wbox.params.bg === "1"
+                    onToggled: v => Cam.setWidgetParam(Cam.selected, "bg", v ? "1" : "")
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Txt { Layout.fillWidth: true; role: "label"; text: "Verre réel (floute la scène dessous)" }
+                Toggle {
+                    checked: !!root.sel && root.sel.glass !== false
+                    onToggled: v => Cam.updateLayer(Cam.selected, { glass: v })
+                }
+            }
+            Slider {
+                Layout.fillWidth: true
+                icon: "opacity"
+                value: root.sel && root.sel.opacity !== undefined ? root.sel.opacity : 1
+                valueText: "Opacité " + Math.round(shown * 100) + "%"
+                onMoved: v => Cam.updateLayer(Cam.selected, { opacity: v })
+            }
+        }
+
+        // le reste ne s'applique pas aux widgets
+        ColumnLayout {
+        visible: !wbox.visible
+        Layout.fillWidth: true
+        spacing: 8
 
         Txt { text: "Source du calque"; role: "overline"; color: Theme.textFaint }
         Flow {
@@ -401,6 +473,7 @@ ColumnLayout {
                 checked: !!root.sel && !!root.sel.cutout
                 onToggled: v => Cam.updateLayer(Cam.selected, { cutout: v })
             }
+        }
         }
     }
 }

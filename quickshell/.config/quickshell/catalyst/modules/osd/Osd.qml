@@ -82,6 +82,8 @@ Scope {
             anchors.bottom: true
             margins.bottom: 72
 
+            BackgroundEffect.blurRegion: GlassRegion { target: pill; radius: pill.height / 2 }
+
             Pane {
                 id: pill
                 width: 340

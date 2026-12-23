@@ -64,8 +64,20 @@ Item {
         sourceSize.width: 64
     }
 
-    implicitHeight: card.implicitHeight
+    // thèmes verre : rendu façon macOS (NotifMac.qml), même donnée
+    readonly property bool mac: Tokens.glassBlur
+    readonly property bool hovered: hover.hovered
+
+    implicitHeight: mac ? (macLoader.item ? macLoader.item.implicitHeight : 0) : card.implicitHeight
     implicitWidth: 380
+
+    Loader {
+        id: macLoader
+        active: root.mac
+        anchors.left: parent.left
+        anchors.right: parent.right
+        sourceComponent: NotifMac { host: root }
+    }
 
     HoverHandler {
         id: hover
@@ -81,6 +93,7 @@ Item {
 
     Pane {
         id: card
+        visible: !root.mac
         anchors.left: parent.left
         anchors.right: parent.right
         implicitHeight: col.implicitHeight + 26

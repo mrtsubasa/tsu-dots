@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import qs.rice
+import qs.kit as Kit
 import "../../components"
 
 Scope {
@@ -43,6 +44,8 @@ Scope {
                 color: Theme.scrim
                 opacity: win.appear
             }
+
+            BackgroundEffect.blurRegion: Kit.GlassRegion { target: card; radius: Tokens.rLg }
 
             Item {
                 id: card

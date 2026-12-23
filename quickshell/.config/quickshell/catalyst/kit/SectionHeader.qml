@@ -21,7 +21,7 @@ Item {
         spacing: 6
 
         Txt {
-            visible: root.slash
+            visible: root.slash && !Tokens.glassBlur
             role: "overline"
             text: "//"
             color: Theme.accent

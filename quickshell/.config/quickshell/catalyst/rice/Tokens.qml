@@ -138,6 +138,27 @@ Singleton {
     readonly property real veil: (pack && pack.chrome && pack.chrome.veil !== undefined) ? pack.chrome.veil : shellVeil
     readonly property real grain: (pack && pack.chrome && pack.chrome.grain !== undefined) ? pack.chrome.grain : 0.08
     readonly property bool blurBackdrop: (pack && pack.chrome && pack.chrome.blurBackdrop !== undefined) ? pack.chrome.blurBackdrop : shellBlurBackdrop
+    // verre dépoli réel : flou compositeur derrière barre, panneaux, notifs, dock, OSD (kit/GlassRegion)
+    readonly property bool glassBlur: !!(pack && pack.chrome && pack.chrome.glassBlur)
+
+    // niri ne floute une surface que si une layer-rule l'active ; la région du
+    // shell en donne la forme. Règles écrites dans ~/.config/niri/glass.kdl
+    // (inclus par config.kdl), vidées hors thème verre : sans région valide,
+    // niri flouterait toute la surface (Stage plein écran = tout l'écran).
+    readonly property string niriGlass: glassBlur
+        ? "// Généré par Catalyst (rice/Tokens.qml) — thème verre actif\n"
+          + "layer-rule {\n"
+          + "    match namespace=\"^catalyst-(bar|stage|panel|notif|osd|dock|overview|widgets)$\"\n"
+          + "    background-effect {\n        xray false\n        blur true\n    }\n}\n"
+        : "// Généré par Catalyst (rice/Tokens.qml) — pas de thème verre\n"
+    function writeNiriGlass() {
+        // n'écrit que si le contenu change (chaque écriture recharge niri)
+        niriGlassProc.command = ["sh", "-c",
+            "f=\"$HOME/.config/niri/glass.kdl\"; [ -f \"$f\" ] && [ \"$(cat \"$f\")\" = \"$(printf '%s' \"$1\")\" ] && exit 0; "
+            + "printf '%s' \"$1\" > \"$f.tmp\" && mv \"$f.tmp\" \"$f\"", "_", niriGlass];
+        niriGlassProc.running = true;
+    }
+    Process { id: niriGlassProc }
 
     // =====================================================================
     // BAR GEOMETRY — exclusiveZone = marginTop + barHeight
@@ -192,6 +213,11 @@ Singleton {
         if (e === 3) return { blur: 40, alpha: 0.40, y: 12 };
         return { blur: 48, alpha: 0.45, y: 16 };
     }
+
+    // fond d'un groupe dans un panneau (cartes, listes groupées) : translucide
+    // en thème verre pour que le flou du panneau se voie, sinon quasi opaque
+    readonly property color groupFill: glassBlur ? Qt.alpha(Theme.s2, 0.42) : Qt.alpha(Theme.s1, 0.96)
+    readonly property color groupFillHi: glassBlur ? Qt.alpha(Theme.s3, 0.5) : Qt.alpha(Theme.s2, 0.96)
 
     function borderOf(alphaMul) {
         return Qt.alpha(Theme.ink, 0.075 * (alphaMul === undefined ? 1 : alphaMul) / 0.55 * borderAlpha);
@@ -254,6 +280,7 @@ Singleton {
 
     function applyPack(obj) {
         pack = obj || null;
+        writeNiriGlass();
     }
 
     FileView {

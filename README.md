@@ -2,7 +2,7 @@
 
 # ◆ Tsubasa Catalyst
 
-**Rice Hyprland / niri + Quickshell, design cyber-anime, entièrement en français.**
+**Rice Hyprland / niri + Quickshell, du cyber-anime au verre façon macOS, entièrement en français.**
 
 Hyprland 0.57 (config Lua) · niri · Quickshell · thèmes appliqués en direct · CachyOS / Arch
 
@@ -33,6 +33,19 @@ Hyprland 0.57 (config Lua) · niri · Quickshell · thèmes appliqués en direct
 
 ---
 
+## 🍎 Thème Apple Glass
+
+Un thème complet façon macOS, à choisir dans **Studio → Thèmes** (et à quitter en un clic) :
+
+- **Vrai verre dépoli** : le shell envoie au compositeur la forme exacte de chaque surface (protocole `ext-background-effect`, niri 26.04+) — barre, panneaux, notifications, OSD, dock, vue d'ensemble, widgets du bureau. Les règles niri sont écrites dans `~/.config/niri/glass.kdl` seulement quand un thème verre est actif.
+- **Palette système** macOS (gris, bleu `#0A84FF`), propagée à GTK, Qt/KDE, rofi, hyprlock et aux terminaux.
+- **Interfaces repensées** : notifications en cartes séparées (actions et × au survol), Sono en listes groupées façon Réglages, Arsenal en trois colonnes façon Finder, tuiles rondes du centre de contrôle, titres de section discrets.
+- **Fenêtres niri** : filet clair au lieu de l'anneau néon, grande ombre douce, terminaux et Vesktop floutés.
+
+Les autres thèmes gardent exactement leur look d'origine : tout le verre est conditionné au pack d'identité (`chrome.glassBlur`).
+
+---
+
 ## 🖼️ Fonds d'écran d'exemple
 
 Installés dans `catalyst/wallpapers/sfw/` au premier lancement, à côté de ta propre bibliothèque. Sources dans [CREDITS.md](.data/wallpapers/catalyst/CREDITS.md).
@@ -60,9 +73,10 @@ Installés dans `catalyst/wallpapers/sfw/` au premier lancement, à côté de ta
 ## ✨ Ce qu'il y a dedans
 
 - **Shell Catalyst** (Quickshell/QML) — barre, launcher, centre de contrôle, Studio, glance, calendrier, moniteur système, session, vue d'ensemble, dock, widgets de bureau, OSD et notifications. Tout passe par un design system commun (`kit/`, `rice/Theme`, `Tokens`, `Motion`) avec animations à ressort.
-- **Thèmes en direct** — Catalyst Dark, Silver Protocol, Neon Pulse, les palettes classiques (Tokyo Night, Catppuccin, Dracula, Gruvbox, Nord, Rose Pine) et Material You depuis le fond d'écran (matugen). Appliqués sans redémarrage au shell, aux bordures Hyprland, à GTK 3/4, Qt/KDE (Dolphin), rofi et hyprlock.
+- **Thèmes en direct** — Apple Glass, Catalyst Dark, Silver Protocol, Neon Pulse, les palettes classiques (Tokyo Night, Catppuccin, Dracula, Gruvbox, Nord, Rose Pine) et Material You depuis le fond d'écran (matugen). Appliqués sans redémarrage au shell, aux bordures Hyprland, à GTK 3/4, Qt/KDE (Dolphin), rofi et hyprlock.
 - **Fonds d'écran** — bibliothèque avec recadrage, fonds animés, et navigateur en ligne (Wallhaven…) intégré au Studio.
-- **Outils intégrés** — VPN (WireGuard/OpenVPN, ProtonVPN), machines virtuelles (libvirt), gestionnaire de paquets et dépôts, Arsenal (navigateur d'outils de sécurité BlackArch), scène caméra virtuelle, micro traité + mode visio, presse-papiers, conteneurs Podman/Docker.
+- **Outils intégrés** — VPN (WireGuard/OpenVPN, ProtonVPN), machines virtuelles (libvirt), gestionnaire de paquets et dépôts, Arsenal (navigateur d'outils de sécurité BlackArch, dépôts, GitHub, crates.io, PyPI, Flatpak, Docker), micro traité + mode visio, presse-papiers, conteneurs Podman/Docker.
+- **Scène caméra & stream** — compositeur de caméra virtuelle (« Catalyst Cam ») : webcam, écrans, images et **14 widgets de stream** en verre (Ça commence / Pause / Fin, cadres webcam et écran façon fenêtre macOS, chat Twitch, musique en cours, activité de l'appli au premier plan, stats du PC, horloge, réseaux, objectif, annonces, bandeau), floutés pour de vrai. Les mêmes pages servent d'overlays OBS (`catalyst/overlays/`, voir son `LISEZMOI.md`).
 - **Hyprland 0.57 en Lua** — config modulaire dans `hyprland/.config/hypr/conf.d/*.lua`, workspaces dynamiques.
 - **niri** — config complète en KDL (`niri/.config/niri/config.kdl`), portée sur `$HOME` : binds, règles de fenêtres, animations, panneaux Catalyst. Les sorties écrans sont isolées dans `outputs.kdl` (à adapter à tes moniteurs).
 - **Terminal** — page dédiée du Studio : bannière (texte, 6 styles, couleur bleue / accent / arc-en-ciel), fastfetch, gadget à l'ouverture (Pokémon précis ou au hasard, shiny, citation, cowsay et ses personnages, bonsaï, au hasard) ; pour Alacritty, Kitty et Ghostty : police, taille, interligne, opacité, marges, curseur, historique, copie à la sélection, couleurs du terminal ou du thème du rice.
@@ -112,6 +126,16 @@ L'installeur détecte la distribution, utilise les dépôts déjà actifs (Cachy
 **Autres distributions** : pas de script, la liste des dépendances est dans [.install/README.md](.install/README.md#autres-distributions).
 
 Ta bibliothèque de fonds n'est pas suivie par git (`catalyst/wallpapers/` est ignoré) : l'installeur y copie les fonds d'exemple, ajoute les tiens dans `catalyst/wallpapers/sfw/`.
+
+**Caméra virtuelle** : la Scène caméra et OBS ont chacun leur périphérique. Avec un seul, ils se battent pour le même flux :
+
+```bash
+echo 'options v4l2loopback devices=2 video_nr=0,10 exclusive_caps=1,1 card_label="OBS Virtual Camera,Catalyst Cam"' \
+  | sudo tee /etc/modprobe.d/v4l2loopback.conf
+sudo modprobe -r v4l2loopback && sudo modprobe v4l2loopback
+```
+
+Les widgets de stream de la Scène caméra demandent Chromium et Playwright dans l'environnement Python de la caméra (`~/.local/share/catalyst/animenv`, `pip install playwright`).
 
 ---
 
