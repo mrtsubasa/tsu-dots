@@ -123,3 +123,6 @@ command -v zoxide >/dev/null && eval "$(zoxide init zsh)"
 
 # Added by the Miahou installer
 export PATH="/home/tsu/.miahou/bin:$PATH"
+
+# clés perso hors dépôt
+[ -f "$HOME/.config/catalyst/secrets.env" ] && set -a && source "$HOME/.config/catalyst/secrets.env" && set +a
