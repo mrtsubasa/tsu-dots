@@ -32,9 +32,21 @@ Scope {
                         return surfaces[i];
                 return null;
             }
-            BackgroundEffect.blurRegion: GlassRegion {
+            property Region glassMain: GlassRegion {
                 target: stage.glassTarget
                 radius: stage.glassTarget && stage.glassTarget.radius !== undefined ? stage.glassTarget.radius : Tokens.rXl
+            }
+            // Glance verre (DashMac) : un flou par tuile, pas de cadre commun
+            // idem centre de contrôle (CcMac) : un flou par module
+            readonly property var tileRegions: {
+                if (glassTarget === dash && dashLoader.item && dashLoader.item.blurRegions !== undefined)
+                    return dashLoader.item.blurRegions;
+                if (glassTarget === cc && ccBody.blurRegions)
+                    return ccBody.blurRegions;
+                return null;
+            }
+            BackgroundEffect.blurRegion: Region {
+                regions: stage.tileRegions ? stage.tileRegions : [stage.glassMain]
             }
 
             readonly property bool anyShown: cc.shown || cal.shown || media.shown || power.shown || sysmon.shown || launcher.shown || studio.shown || clip.shown || binds.shown || containers.shown || arsenal.shown || sono.shown || vmSurface.shown || proton.shown || cam.shown || dash.shown || profileSurface.shown || voice.shown || companion.shown
@@ -81,6 +93,12 @@ Scope {
                     y: Tokens.belowBar
                     width: ccBody.implicitWidth
                     height: ccBody.implicitHeight
+                    // thèmes verre : les modules flottent, la surface disparaît
+                    pane.fillAlpha: Tokens.glassBlur ? 0 : (pane.glass ? Theme.glassAlpha : 1)
+                    pane.outlined: !Tokens.glassBlur
+                    pane.shadow: !Tokens.glassBlur
+                    pane.highlight: !Tokens.glassBlur
+                    glow: !Tokens.glassBlur
 
                     ControlCenter {
                         id: ccBody
@@ -385,12 +403,29 @@ Scope {
                     height: dashLoader.item ? dashLoader.item.implicitHeight : 0
                     x: stage.placeX(width)
                     y: Tokens.belowBar
+                    // thèmes verre : les tuiles flottent, la surface disparaît
+                    pane.fillAlpha: Tokens.glassBlur ? 0 : (pane.glass ? Theme.glassAlpha : 1)
+                    pane.outlined: !Tokens.glassBlur
+                    pane.shadow: !Tokens.glassBlur
+                    pane.highlight: !Tokens.glassBlur
+                    glow: !Tokens.glassBlur
                     Loader {
                         id: dashLoader
                         anchors.fill: parent
                         active: dash.open || dash.shown
                         focus: dash.open
-                        sourceComponent: DashPanel {
+                        sourceComponent: Tokens.glassBlur ? dashMac : dashClassic
+                    }
+                    Component {
+                        id: dashClassic
+                        DashPanel {
+                            maxHeight: stage.height - Tokens.belowBar - 24
+                            focus: true
+                        }
+                    }
+                    Component {
+                        id: dashMac
+                        DashMac {
                             maxHeight: stage.height - Tokens.belowBar - 24
                             focus: true
                         }

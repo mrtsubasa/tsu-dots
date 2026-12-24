@@ -33,7 +33,7 @@ ColumnLayout {
             Layout.fillWidth: true
             icon: "widgets"
             title: "Widgets du bureau"
-            subtitle: ShellCfg.widgets ? WidgetStore.items.length + " widget(s) configuré(s)" : "Masqués"
+            subtitle: ShellCfg.widgets ? WidgetStore.deskItems.length + " widget(s) configuré(s)" : "Masqués"
             Toggle {
                 checked: ShellCfg.widgets
                 onToggled: v => ShellCfg.set("widgets", v)
@@ -305,13 +305,13 @@ ColumnLayout {
         }
     }
 
-    SectionHeader { Layout.fillWidth: true; text: "Widgets"; visible: WidgetStore.items.length > 0 }
+    SectionHeader { Layout.fillWidth: true; text: "Widgets"; visible: WidgetStore.deskItems.length > 0 }
 
     Group {
         Layout.fillWidth: true
-        visible: WidgetStore.items.length > 0
+        visible: WidgetStore.deskItems.length > 0
         Repeater {
-            model: WidgetStore.items
+            model: WidgetStore.deskItems
             SettingRow {
                 id: w
                 required property var modelData

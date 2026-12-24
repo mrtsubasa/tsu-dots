@@ -16,10 +16,61 @@ Pane {
     id: root
 
     property bool large: false
+    // thèmes verre : carte compacte façon Centre de contrôle macOS (macRow)
+    readonly property bool mac: Tokens.glassBlur && !large
     level: 3
-    glass: false
+    glass: mac
+    fillAlpha: mac ? 0.45 : 1
     radius: Tokens.rLg
-    implicitHeight: col.implicitHeight + 28
+    implicitHeight: mac ? macRow.implicitHeight + 24 : col.implicitHeight + 28
+
+    RowLayout {
+        id: macRow
+        visible: root.mac
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.leftMargin: 12
+        anchors.rightMargin: 8
+        spacing: 12
+
+        Art {
+            Layout.preferredWidth: 46
+            Layout.preferredHeight: 46
+            source: Players.artUrl
+            radius: 10
+            fallbackIcon: "music_note"
+        }
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 1
+            Txt {
+                Layout.fillWidth: true
+                role: "label"
+                strong: true
+                elide: Text.ElideRight
+                text: Players.title.length ? Players.title : "Aucun titre"
+            }
+            Txt {
+                Layout.fillWidth: true
+                role: "caption"
+                elide: Text.ElideRight
+                color: Theme.textSub
+                text: Players.artist.length ? Players.artist : (Players.identity || "Lecteur")
+            }
+        }
+        IconButton { icon: "skip_previous"; size: 32; iconSize: 20; iconColor: Theme.text; tooltip: "Précédent"; onClicked: Players.prev() }
+        IconButton { icon: Players.playing ? "pause" : "play_arrow"; size: 34; iconSize: 24; iconColor: Theme.text; tooltip: Players.playing ? "Pause" : "Lecture"; onClicked: Players.playPause() }
+        IconButton { icon: "skip_next"; size: 32; iconSize: 20; iconColor: Theme.text; tooltip: "Suivant"; onClicked: Players.next() }
+    }
+    StateLayer {
+        visible: root.mac
+        z: -1
+        anchors.fill: parent
+        radius: root.radius
+        hoverAlpha: 0.03
+        onClicked: Players.raise()
+    }
 
     readonly property bool live: visible && Players.playing
 
@@ -107,7 +158,7 @@ Pane {
     MultiEffect {
         anchors.fill: parent
         source: backdrop
-        visible: backdrop.status === Image.Ready
+        visible: backdrop.status === Image.Ready && !root.mac
         opacity: 0.6
         autoPaddingEnabled: false
         blurEnabled: true
@@ -121,6 +172,7 @@ Pane {
         maskSpreadAtMin: 1.0
     }
     Rectangle {
+        visible: !root.mac
         anchors.fill: parent
         radius: root.radius
         gradient: Gradient {
@@ -132,6 +184,7 @@ Pane {
     }
     // reflet de teinte en bas, très léger
     Rectangle {
+        visible: !root.mac
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
@@ -144,6 +197,7 @@ Pane {
     }
     // arête haute : fil de lumière à la teinte du morceau
     Rectangle {
+        visible: !root.mac
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
         width: parent.width - root.radius * 2
@@ -177,6 +231,7 @@ Pane {
 
     ColumnLayout {
         id: col
+        visible: !root.mac
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top

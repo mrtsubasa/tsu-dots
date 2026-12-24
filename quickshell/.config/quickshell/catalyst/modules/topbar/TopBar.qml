@@ -43,6 +43,8 @@ Scope {
             BackgroundEffect.blurRegion: Region {
                 GlassRegion { target: capsule; radius: Tokens.barRadius }
                 GlassRegion { target: islandL; radius: Tokens.barRadius }
+                GlassRegion { target: islandT; radius: Tokens.barRadius }
+                GlassRegion { target: islandA; radius: Tokens.barRadius }
                 GlassRegion { target: islandC; radius: Tokens.barRadius }
                 GlassRegion { target: islandR; radius: Tokens.barRadius }
             }
@@ -83,9 +85,29 @@ Scope {
                     fillAlpha: win.fill
                     glow: Theme.glow > 0.5
                 }
-                Island { id: islandL; visible: win.islands; x: left.x - 4; width: left.width + 8; height: parent.height }
+                // thèmes verre : les outils (Arsenal, Sono, VM, VPN, Scène) ont leur propre îlot
+                readonly property bool splitTools: win.islands && Tokens.glassBlur && toolGap.visible
+                Island { id: islandL; visible: win.islands; x: left.x - 4; width: (frame.splitTools ? toolGap.x : left.width) + 8 - (frame.splitTools ? 4 : 0); height: parent.height }
+                Island { id: islandT; visible: frame.splitTools; x: left.x + toolGap.x + toolGap.width - 4; width: left.width - toolGap.x - toolGap.width + 8; height: parent.height }
                 Island { id: islandC; visible: win.islands; x: center.x - 4; width: center.width + 8; height: parent.height }
-                Island { id: islandR; visible: win.islands; x: right.x - 4; width: right.width + 8; height: parent.height }
+                // thèmes verre : à droite, activité (micro, vocal, musique) | statut (tray, réseau, son, notifs, session)
+                readonly property var statusIds: ["tray", "status", "notif", "power"]
+                readonly property var rightModel: {
+                    const o = BarCfg.rightOrder.slice();
+                    if (!(win.islands && Tokens.glassBlur))
+                        return o;
+                    const i = o.findIndex(m => frame.statusIds.indexOf(m) >= 0);
+                    if (i > 0)
+                        o.splice(i, 0, "gap");
+                    return o;
+                }
+                readonly property Item rightGap: {
+                    const i = frame.rightModel.indexOf("gap");
+                    return i >= 0 && rightRep.count > i ? rightRep.itemAt(i) : null;
+                }
+                readonly property bool splitRight: !!rightGap && rightGap.x > 4
+                Island { id: islandR; visible: win.islands; x: frame.splitRight ? right.x + frame.rightGap.x + frame.rightGap.width - 4 : right.x - 4; width: frame.splitRight ? right.width - frame.rightGap.x - frame.rightGap.width + 8 : right.width + 8; height: parent.height }
+                Island { id: islandA; visible: frame.splitRight; x: right.x - 4; width: frame.splitRight ? frame.rightGap.x + 4 : 0; height: parent.height }
 
                 // ---- gauche ----
                 // largeur des éléments de gauche hors titre de fenêtre : le titre prend
@@ -141,9 +163,16 @@ Scope {
                         width: 1; height: 14; color: Theme.divider
                         anchors.verticalCenter: parent.verticalCenter
                     }
+                    // espace entre l'îlot principal et celui des outils
+                    Item {
+                        id: toolGap
+                        visible: win.islands && Tokens.glassBlur && (arsenalItem.visible || sonoItem.visible || vmItem.visible || vpnItem.visible || camItem.visible)
+                        width: 16
+                        height: 1
+                    }
                     BarArsenal { id: arsenalItem; barWin: win; visible: want; anchors.verticalCenter: parent.verticalCenter }
-                    BarSono { barWin: win; visible: want; anchors.verticalCenter: parent.verticalCenter }
-                    BarVm { barWin: win; visible: want; anchors.verticalCenter: parent.verticalCenter }
+                    BarSono { id: sonoItem; barWin: win; visible: want; anchors.verticalCenter: parent.verticalCenter }
+                    BarVm { id: vmItem; barWin: win; visible: want; anchors.verticalCenter: parent.verticalCenter }
                     Rectangle {
                         visible: vpnItem.visible && !win.islands
                         width: 1; height: 14; color: Theme.divider
@@ -180,7 +209,8 @@ Scope {
                     BarOps { barWin: win; visible: want }
 
                     Repeater {
-                        model: BarCfg.rightOrder
+                        id: rightRep
+                        model: frame.rightModel
 
                         Loader {
                             required property string modelData
@@ -195,6 +225,7 @@ Scope {
                                 case "status": return statusC;
                                 case "notif": return notifC;
                                 case "power": return powerC;
+                                case "gap": return gapC;
                                 default: return null;
                                 }
                             }
@@ -210,6 +241,7 @@ Scope {
                 Component { id: statusC; BarStatus { barWin: win; want: BarCfg.on("status") } }
                 Component { id: notifC; BarNotif { barWin: win; want: BarCfg.on("notif") } }
                 Component { id: powerC; BarPower { barWin: win; want: BarCfg.on("power") } }
+                Component { id: gapC; Item { readonly property bool want: true; implicitWidth: 16; implicitHeight: 1 } }
             }
         }
     }

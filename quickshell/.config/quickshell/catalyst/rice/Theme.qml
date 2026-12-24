@@ -86,7 +86,10 @@ Singleton {
     readonly property color text: ink
     readonly property color textSub: inkMuted
     readonly property color textFaint: Qt.alpha(ink, 0.42)
-    readonly property color onAccent: inkPrimary
+    // « on » + majuscule est lu par QML comme un gestionnaire de signal : une
+    // liaison `onAccent: inkPrimary` est ignorée et la couleur restait noire.
+    // Valeur affectée dans apply() à chaque palette.
+    property color onAccent
 
     // accents
     readonly property color accent: primary
@@ -220,7 +223,9 @@ Singleton {
         if (!obj)
             return;
         primary = c(obj, "primary", primary);
-        inkPrimary = c(obj, "on_primary", inkPrimary);
+        const ip = c(obj, "on_primary", inkPrimary);
+        inkPrimary = ip;
+        onAccent = ip;
         primaryContainer = c(obj, "primary_container", primaryContainer);
         inkPrimaryContainer = c(obj, "on_primary_container", inkPrimaryContainer);
         secondary = c(obj, "secondary", secondary);

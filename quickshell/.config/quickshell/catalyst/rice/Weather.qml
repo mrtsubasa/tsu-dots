@@ -19,6 +19,11 @@ Singleton {
     property bool ready: false
     // couverture nuageuse 0..100 (True Tone)
     property int clouds: 0
+    // code WMO + jour/nuit (fond du widget macOS) ; prévisions horaires / journalières
+    property int code: 0
+    property bool isDay: true
+    property var hours: []      // [{ h, temp, glyph, day }]
+    property var days: []       // [{ date, glyph, high, low }]
 
     function refresh() {
         Bridge.call(["weather"], function (r) {
@@ -34,6 +39,10 @@ Singleton {
             lat = r.lat ?? lat;
             lon = r.lon ?? lon;
             clouds = r.clouds ?? clouds;
+            code = r.code ?? code;
+            isDay = r.isDay ?? isDay;
+            hours = r.hours || hours;
+            days = r.days || days;
             ready = true;
         });
     }

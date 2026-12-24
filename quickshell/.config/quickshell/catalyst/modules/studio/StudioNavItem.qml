@@ -5,6 +5,8 @@ import qs.kit
 
 // Entrée de navigation du Studio : médaillon d'icône, libellé, raccourci
 // (visible au survol ou quand la page est active), filet d'accent à gauche.
+// Thèmes verre : façon Réglages macOS — squircle coloré (`tone`) à glyphe
+// blanc, ligne sélectionnée en accent plein, ni raccourci ni filet.
 Item {
     id: root
 
@@ -12,21 +14,26 @@ Item {
     property string label: ""
     property string shortcut: ""
     property bool on: false
+    property color tone: Theme.accent
+    readonly property bool mac: Tokens.glassBlur
 
     signal clicked()
 
-    implicitHeight: 36
+    implicitHeight: mac ? 30 : 36
 
     Rectangle {
         anchors.fill: parent
-        radius: Tokens.rMd
-        color: root.on ? Qt.alpha(Theme.accent, 0.11) : "transparent"
-        border.width: root.on ? 1 : 0
+        radius: root.mac ? Tokens.rSm + 1 : Tokens.rMd
+        color: root.on ? (root.mac ? Theme.accent : Qt.alpha(Theme.accent, 0.11)) : "transparent"
+        border.width: root.on && !root.mac ? 1 : 0
         border.color: Qt.alpha(Theme.accent, 0.20)
-        Behavior on color { ColorAnimation { duration: Motion.dur(Motion.base) } }
+        // macOS : sélection instantanée (sinon l'ancienne et la nouvelle ligne
+        // passent par des teintes intermédiaires pendant l'animation)
+        Behavior on color { enabled: !root.mac; ColorAnimation { duration: Motion.dur(Motion.base) } }
     }
     // filet lumineux côté gauche
     Rectangle {
+        visible: !root.mac
         x: -16
         anchors.verticalCenter: parent.verticalCenter
         width: 3
@@ -51,17 +58,23 @@ Item {
         spacing: 10
 
         Rectangle {
-            Layout.preferredWidth: 28
-            Layout.preferredHeight: 28
-            radius: Tokens.rSm + 2
-            color: root.on ? Theme.accent : (tap.containsMouse ? Theme.s4 : Qt.alpha(Theme.text, 0.04))
+            Layout.preferredWidth: root.mac ? 24 : 28
+            Layout.preferredHeight: root.mac ? 24 : 28
+            radius: root.mac ? 6 : Tokens.rSm + 2
+            color: root.mac ? "transparent" : (root.on ? Theme.accent : (tap.containsMouse ? Theme.s4 : Qt.alpha(Theme.text, 0.04)))
+            gradient: root.mac ? macGrad : null
             Behavior on color { ColorAnimation { duration: Motion.dur(Motion.base) } }
+            Gradient {
+                id: macGrad
+                GradientStop { position: 0.0; color: Qt.lighter(root.tone, 1.14) }
+                GradientStop { position: 1.0; color: Qt.darker(root.tone, 1.14) }
+            }
             Icon {
                 anchors.centerIn: parent
                 name: root.icon
-                size: 16
-                fill: root.on ? 1 : 0
-                color: root.on ? Theme.onAccent : Theme.textSub
+                size: root.mac ? 15 : 16
+                fill: root.on || root.mac ? 1 : 0
+                color: root.mac ? Qt.rgba(1, 1, 1, 0.96) : (root.on ? Theme.onAccent : Theme.textSub)
             }
         }
         Txt {
@@ -69,10 +82,10 @@ Item {
             role: "label"
             text: root.label
             font.weight: root.on ? Font.DemiBold : Font.Medium
-            color: root.on || tap.containsMouse ? Theme.text : Theme.textSub
+            color: root.mac ? (root.on ? Theme.onAccent : Theme.text) : (root.on || tap.containsMouse ? Theme.text : Theme.textSub)
         }
         Rectangle {
-            visible: root.shortcut.length > 0
+            visible: root.shortcut.length > 0 && !root.mac
             opacity: root.on || tap.containsMouse ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Motion.dur(Motion.fast) } }
             Layout.preferredHeight: 18

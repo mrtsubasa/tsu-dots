@@ -34,40 +34,18 @@ ColumnLayout {
         id: canvas
         Layout.fillWidth: true
         Layout.preferredHeight: width * 9 / 16
-        radius: Tokens.rMd
-        color: Theme.s1
+        radius: Tokens.rLg
+        color: Qt.alpha(Theme.text, 0.05)
         border.width: 1
-        border.color: Theme.border
+        border.color: Qt.alpha(Theme.text, 0.08)
         clip: true
 
-        // double tampon : on ne bascule que sur une image entièrement chargée
-        property bool showA: true
-        property int frame: 0
-        Timer {
-            interval: 250
-            repeat: true
-            running: Cam.sceneOn && canvas.visible
-            onTriggered: {
-                canvas.frame++;
-                const url = "file://" + Cam.previewPath + "?" + canvas.frame;
-                if (canvas.showA) imgB.source = url; else imgA.source = url;
-            }
-        }
-        Image {
-            id: imgA
+        // flux en direct de la caméra virtuelle pendant la diffusion
+        CamLive {
             anchors.fill: parent
-            cache: false
-            asynchronous: true
-            visible: Cam.sceneOn && canvas.showA
-            onStatusChanged: if (status === Image.Ready) canvas.showA = true
-        }
-        Image {
-            id: imgB
-            anchors.fill: parent
-            cache: false
-            asynchronous: true
-            visible: Cam.sceneOn && !canvas.showA
-            onStatusChanged: if (status === Image.Ready) canvas.showA = false
+            radius: canvas.radius
+            fillMode: 2 // VideoOutput.Stretch : le canevas est déjà en 16:9
+            want: Cam.sceneOn
         }
 
         Repeater {
@@ -91,21 +69,37 @@ ColumnLayout {
                     border.width: box.isSel ? 2 : 1
                     border.color: box.isSel ? Theme.accent : Qt.alpha(Theme.text, Cam.sceneOn ? 0.25 : 0.4)
                 }
-                Column {
-                    visible: !Cam.sceneOn
-                    anchors.centerIn: parent
-                    spacing: 2
-                    Icon {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        name: box.l ? Cam.sourceIcon(box.l.source) : ""
-                        size: 18
-                        color: Theme.text
-                    }
-                    Txt {
-                        width: Math.min(implicitWidth, box.width - 8)
-                        role: "caption"
-                        elide: Text.ElideMiddle
-                        text: box.l ? Cam.sourceLabel(box.l.source) : ""
+                Rectangle {
+                    visible: (!Cam.sceneOn || box.isSel) && box.width > 54 && box.height > 26
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    anchors.margins: 5
+                    width: Math.min(tagTxt.implicitWidth + 30, box.width - 10)
+                    height: 20
+                    radius: 10
+                    color: box.isSel ? Theme.accent : Qt.rgba(0, 0, 0, 0.45)
+                    Row {
+                        id: tagRow
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: 7
+                        spacing: 4
+                        Icon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: box.l ? Cam.sourceIcon(box.l.source) : ""
+                            size: 12
+                            color: box.isSel ? Theme.onAccent : "white"
+                        }
+                        Text {
+                            id: tagTxt
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.max(0, Math.min(implicitWidth, box.width - 40))
+                            elide: Text.ElideRight
+                            text: box.l ? Cam.sourceLabel(box.l.source).replace("Widget · ", "") : ""
+                            font.family: Theme.uiFont
+                            font.pixelSize: 10
+                            font.weight: Font.Medium
+                            color: box.isSel ? Theme.onAccent : "white"
+                        }
                     }
                 }
                 // déplacement (avec aimantation bords/centre)
@@ -185,34 +179,42 @@ ColumnLayout {
 
     // ---- ajouter une source ----
     Txt { text: "Ajouter une source"; role: "overline"; color: Theme.textFaint }
-    Flow {
+    GridLayout {
         Layout.fillWidth: true
-        spacing: 6
-        Button { variant: "secondary"; icon: "videocam"; text: "Webcam"; onClicked: Cam.addLayer("cam") }
+        columns: 4
+        columnSpacing: 8
+        rowSpacing: 8
+        CamTile { Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 64; icon: "videocam"; label: "Webcam"; onClicked: Cam.addLayer("cam") }
         Repeater {
             model: Cam.screens
-            Button {
+            CamTile {
                 required property string modelData
-                variant: "secondary"
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                implicitHeight: 64
                 icon: "desktop_windows"
-                text: modelData
+                label: modelData
                 onClicked: Cam.addLayer("screen:" + modelData)
             }
         }
-        Button { variant: "secondary"; icon: "image"; text: "Image…"; onClicked: Cam.pickLayerImage("+") }
+        CamTile { Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 64; icon: "image"; label: "Image…"; onClicked: Cam.pickLayerImage("+") }
     }
     // widgets façon Apple (overlays HTML rendus en verre réel par le compositeur)
     Txt { text: "Widgets"; role: "overline"; color: Theme.textFaint }
-    Flow {
+    GridLayout {
         Layout.fillWidth: true
-        spacing: 6
+        columns: 4
+        columnSpacing: 8
+        rowSpacing: 8
         Repeater {
             model: Cam.widgets
-            Button {
+            CamTile {
                 required property var modelData
-                variant: "secondary"
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                implicitHeight: 64
                 icon: modelData.icon
-                text: modelData.label
+                label: modelData.label
                 onClicked: Cam.addWidget(modelData.id)
             }
         }
@@ -220,45 +222,87 @@ ColumnLayout {
 
     // ---- calques (le plus haut en premier) ----
     Txt { text: "Calques"; role: "overline"; color: Theme.textFaint; visible: Cam.layerIds.length > 0 }
-    Repeater {
-        model: Cam.layerIds.slice().reverse()
-        Rectangle {
-            id: row
-            required property string modelData
-            readonly property var l: Cam.layer(modelData)
-            readonly property bool isSel: Cam.selected === modelData
-            Layout.fillWidth: true
-            implicitHeight: 40
-            radius: Tokens.rMd
-            color: isSel ? Qt.alpha(Theme.accent, 0.16) : Theme.s3
-            border.width: 1
-            border.color: isSel ? Theme.accent : Theme.border
-            StateLayer {
-                anchors.fill: parent
-                radius: Tokens.rMd
-                onClicked: Cam.selected = row.modelData
-            }
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 10
-                anchors.rightMargin: 4
-                spacing: 6
-                Icon { name: row.l ? Cam.sourceIcon(row.l.source) : ""; size: 16; color: Theme.textSub }
-                Txt {
-                    Layout.fillWidth: true
-                    role: "label"
-                    elide: Text.ElideMiddle
-                    text: row.l ? Cam.sourceLabel(row.l.source) : ""
+    Rectangle {
+        visible: Cam.layerIds.length > 0
+        Layout.fillWidth: true
+        implicitHeight: layerCol.implicitHeight + 8
+        radius: Tokens.rLg
+        color: Qt.alpha(Theme.text, 0.05)
+        border.width: 1
+        border.color: Qt.alpha(Theme.text, 0.06)
+        Column {
+            id: layerCol
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: 4
+            Repeater {
+                model: Cam.layerIds.slice().reverse()
+                Item {
+                    id: row
+                    required property string modelData
+                    required property int index
+                    readonly property var l: Cam.layer(modelData)
+                    readonly property bool isSel: Cam.selected === modelData
+                    readonly property bool shown: !!l && l.visible !== false
+                    width: layerCol.width
+                    height: 42
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: Tokens.rMd
+                        color: row.isSel ? Qt.alpha(Theme.accent, 0.18) : "transparent"
+                    }
+                    Rectangle {
+                        visible: row.index > 0 && !row.isSel
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.leftMargin: 46
+                        height: 1
+                        color: Qt.alpha(Theme.text, 0.06)
+                    }
+                    StateLayer {
+                        anchors.fill: parent
+                        radius: Tokens.rMd
+                        onClicked: Cam.selected = row.modelData
+                    }
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 8
+                        anchors.rightMargin: 4
+                        spacing: 8
+                        Rectangle {
+                            implicitWidth: 28
+                            implicitHeight: 28
+                            radius: 14
+                            color: row.isSel ? Theme.accent : Qt.alpha(Theme.text, 0.1)
+                            Icon {
+                                anchors.centerIn: parent
+                                name: row.l ? Cam.sourceIcon(row.l.source) : ""
+                                size: 15
+                                color: row.isSel ? Theme.onAccent : Theme.text
+                            }
+                        }
+                        Txt {
+                            Layout.fillWidth: true
+                            role: "label"
+                            font.pixelSize: 12
+                            elide: Text.ElideMiddle
+                            opacity: row.shown ? 1 : 0.45
+                            text: row.l ? Cam.sourceLabel(row.l.source) : ""
+                        }
+                        IconButton {
+                            size: 26
+                            iconSize: 15
+                            icon: row.shown ? "visibility" : "visibility_off"
+                            tooltip: "Afficher / masquer"
+                            onClicked: Cam.updateLayer(row.modelData, { visible: !row.shown })
+                        }
+                        IconButton { size: 26; iconSize: 15; icon: "keyboard_arrow_up"; tooltip: "Monter"; onClicked: Cam.moveLayer(row.modelData, 1) }
+                        IconButton { size: 26; iconSize: 15; icon: "keyboard_arrow_down"; tooltip: "Descendre"; onClicked: Cam.moveLayer(row.modelData, -1) }
+                        IconButton { size: 26; iconSize: 15; icon: "remove_circle"; iconColor: Theme.error; tooltip: "Retirer"; onClicked: Cam.removeLayer(row.modelData) }
+                    }
                 }
-                IconButton {
-                    size: 28
-                    icon: row.l && row.l.visible !== false ? "visibility" : "visibility_off"
-                    tooltip: "Afficher / masquer"
-                    onClicked: Cam.updateLayer(row.modelData, { visible: row.l.visible === false })
-                }
-                IconButton { size: 28; icon: "arrow_upward"; tooltip: "Monter"; onClicked: Cam.moveLayer(row.modelData, 1) }
-                IconButton { size: 28; icon: "arrow_downward"; tooltip: "Descendre"; onClicked: Cam.moveLayer(row.modelData, -1) }
-                IconButton { size: 28; icon: "close"; variant: "danger"; tooltip: "Retirer"; onClicked: Cam.removeLayer(row.modelData) }
             }
         }
     }
@@ -275,12 +319,10 @@ ColumnLayout {
             property string iconName: ""
             property bool on: false
             signal clicked()
-            implicitWidth: chipRow.implicitWidth + 20
-            implicitHeight: 30
-            radius: Tokens.rMd
-            color: on ? Theme.accent : Theme.s3
-            border.width: on ? 0 : 1
-            border.color: Theme.border
+            implicitWidth: chipRow.implicitWidth + 22
+            implicitHeight: 28
+            radius: 14
+            color: on ? Theme.accent : Qt.alpha(Theme.text, 0.07)
             Row {
                 id: chipRow
                 anchors.centerIn: parent
@@ -301,12 +343,24 @@ ColumnLayout {
             }
             StateLayer {
                 anchors.fill: parent
-                radius: Tokens.rMd
+                radius: chip.radius
                 onClicked: chip.clicked()
             }
         }
 
-        Divider { Layout.fillWidth: true }
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.topMargin: 4
+            spacing: 8
+            Icon { name: root.sel ? Cam.sourceIcon(root.sel.source) : ""; size: 16; color: Theme.accent }
+            Txt {
+                Layout.fillWidth: true
+                role: "label"
+                strong: true
+                elide: Text.ElideMiddle
+                text: root.sel ? Cam.sourceLabel(root.sel.source) : ""
+            }
+        }
 
         // ---- widget : ses paramètres ----
         ColumnLayout {

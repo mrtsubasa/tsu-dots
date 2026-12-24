@@ -15,6 +15,8 @@ BarItem {
 
     Mark { size: 15; tone: Theme.signature; core: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
     Text {
+        // thèmes verre : icône seule (info-bulle), façon barre de menus macOS
+        visible: !Tokens.glassBlur
         anchors.verticalCenter: parent.verticalCenter
         text: "arsenal"
         font.family: Theme.monoFont

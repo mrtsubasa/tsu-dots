@@ -74,18 +74,24 @@ Singleton {
     Timer { id: noteT; interval: 7000; onTriggered: root.note = "" }
 
     // ---- contrôle ----
+    // émis avant chaque (re)lancement : les aperçus (CamLive) lâchent la
+    // caméra virtuelle le temps que le nouveau pipeline la reprenne
+    signal restarting()
     function start(p) {
         if (p && p.length)
             preset = p;
+        restarting();
         ctl.buf = "";
         ctl.command = ["bash", script, "start", preset];
-        ctl.running = true;
+        ctlT.restart();
     }
     function stop() {
+        restarting();
         ctl.buf = "";
         ctl.command = ["bash", script, "stop"];
-        ctl.running = true;
+        ctlT.restart();
     }
+    Timer { id: ctlT; interval: 150; onTriggered: ctl.running = true }
     function toggle() {
         if (on) stop(); else start(preset);
     }

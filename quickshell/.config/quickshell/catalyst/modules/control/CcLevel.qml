@@ -30,8 +30,11 @@ RowLayout {
     readonly property real frac: Math.max(0, Math.min(1, (track.dragging ? track.dragFrac : value / maximum)))
     readonly property real shown: frac * maximum
     readonly property color tone: shown > 1.001 ? boost : accent
+    // thèmes verre : grosse pilule façon Centre de contrôle macOS, icône dedans
+    readonly property bool mac: Tokens.glassBlur
 
     IconButton {
+        visible: !root.mac
         icon: root.muted ? root.iconOff : root.icon
         size: 30
         iconSize: 17
@@ -43,7 +46,7 @@ RowLayout {
     Item {
         id: track
         Layout.fillWidth: true
-        implicitHeight: 24
+        implicitHeight: root.mac ? 28 : 24
         property bool dragging: area.pressed
         property real dragFrac: 0
 
@@ -51,9 +54,10 @@ RowLayout {
             id: rail
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width
-            height: area.containsMouse || area.pressed ? 8 : 6
+            height: root.mac ? 28 : (area.containsMouse || area.pressed ? 8 : 6)
             radius: height / 2
-            color: Qt.alpha(Theme.text, 0.09)
+            color: Qt.alpha(Theme.text, root.mac ? 0.12 : 0.09)
+            clip: root.mac
             Behavior on height { NumberAnimation { duration: Motion.dur(Motion.fast) } }
 
             Rectangle {
@@ -61,11 +65,32 @@ RowLayout {
                 height: rail.height
                 radius: rail.radius
                 opacity: root.muted ? 0.35 : 1
-                gradient: Gradient {
+                color: Qt.alpha(Theme.text, 0.92)
+                gradient: root.mac ? null : fillGrad
+                Gradient {
+                    id: fillGrad
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0; color: Qt.alpha(root.tone, 0.55) }
                     GradientStop { position: 1; color: root.tone }
                 }
+                // au-delà de 100 % (amplification) : la fin de la pilule passe en `boost`
+                Rectangle {
+                    visible: root.mac && root.shown > 1.001
+                    x: rail.width / root.maximum
+                    width: Math.max(0, parent.width - x)
+                    height: parent.height
+                    color: root.boost
+                }
+            }
+            // icône dans la pilule (clic = couper), foncée quand le remplissage la couvre
+            Icon {
+                visible: root.mac
+                x: 9
+                anchors.verticalCenter: parent.verticalCenter
+                name: root.muted ? root.iconOff : root.icon
+                size: 16
+                fill: 1
+                color: rail.width * root.frac > 30 && !root.muted ? Theme.bg : Theme.textSub
             }
             // repère des 100 % quand l'amplification est possible
             Rectangle {
@@ -79,6 +104,7 @@ RowLayout {
             }
         }
         Rectangle {
+            visible: !root.mac
             width: 14
             height: 14
             radius: 7
@@ -100,7 +126,16 @@ RowLayout {
             enabled: !root.disabled
             cursorShape: Qt.PointingHandCursor
             function at(x) { return Math.max(0, Math.min(1, x / width)); }
-            onPressed: mouse => { track.dragFrac = at(mouse.x); root.moved(track.dragFrac * root.maximum); }
+            onPressed: mouse => {
+                // verre : clic sur l'icône de la pilule = couper
+                if (root.mac && mouse.x < 30) {
+                    root.iconClicked();
+                    mouse.accepted = false;
+                    return;
+                }
+                track.dragFrac = at(mouse.x);
+                root.moved(track.dragFrac * root.maximum);
+            }
             onPositionChanged: mouse => {
                 if (pressed) {
                     track.dragFrac = at(mouse.x);

@@ -206,6 +206,36 @@ Singleton {
         save();
     }
 
+    // ---- widgets du Glance (dashboard) : écran virtuel « glance », jamais
+    // dessinés sur le bureau ; l'ordre de la liste = ordre d'affichage ----
+    readonly property string glanceScreen: "glance"
+    readonly property var glanceItems: items.filter(i => i.screen === glanceScreen)
+    readonly property var deskItems: items.filter(i => i.screen !== glanceScreen)
+    readonly property var glanceHeights: ({ companion: 340, silverwolf: 260, calendar: 280, image: 240 })
+
+    function addGlance(type) {
+        const id = add(type, glanceScreen);
+        const h = glanceHeights[type];
+        patch(id, { h: h ? h : Math.max(150, Math.min(240, defOf(type).h)), props: { span: "half" } });
+        return id;
+    }
+
+    // échange un widget du Glance avec son voisin (dir = -1 / +1)
+    function moveGlance(id, dir) {
+        const g = glanceItems;
+        const k = g.findIndex(i => i.id === id);
+        const j = k + dir;
+        if (k < 0 || j < 0 || j >= g.length)
+            return;
+        const a = items.indexOf(g[k]);
+        const b = items.indexOf(g[j]);
+        const next = items.slice();
+        next[a] = g[j];
+        next[b] = g[k];
+        items = next;
+        save();
+    }
+
     function setEdit(v) {
         edit = !!v;
     }

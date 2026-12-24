@@ -5,6 +5,7 @@ import Quickshell
 import qs.rice
 import qs.kit
 import "../notifs"
+import "../stage"
 
 // Centre de contrôle Catalyst.
 //   en-tête   : profil, uptime, Studio / verrouiller / session
@@ -22,8 +23,12 @@ Item {
     property real maxHeight: 900
     readonly property bool open: PanelService.active === "control"
 
+    // thèmes verre : modules flottants façon macOS (CcMac), sans cadre commun
+    readonly property bool mac: Tokens.glassBlur
+    readonly property real pad: mac ? 10 : 16
+
     implicitWidth: 412
-    implicitHeight: Math.min(maxHeight, (page === "main" ? mainCol.implicitHeight : sub.implicitHeight) + 32)
+    implicitHeight: Math.min(maxHeight, (page === "main" ? (mac ? macCol.implicitHeight : mainCol.implicitHeight) : sub.implicitHeight + (mac ? 24 : 0)) + pad * 2)
     Behavior on implicitHeight { NumberAnimation { duration: Motion.dur(Motion.base); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.curveStd } }
 
     onOpenChanged: {
@@ -36,11 +41,56 @@ Item {
                 PanelService.controlPage = "";
             }
             if (PanelService.focusSection === "notifs")
-                Qt.callLater(() => mainFlick.contentY = Math.max(0, notifSection.y - 8));
+                Qt.callLater(() => mainFlick.contentY = Math.max(0, (root.mac ? macCol.notifY : notifSection.y) - 8));
             else
                 mainFlick.contentY = 0;
+            followOpen();
         }
     }
+
+    // ---- flou par module (thèmes verre) ----
+    // Quickshell ne suit pas les sous-régions : rectangles recalculés à la
+    // main (coordonnées fenêtre, rognés sur la zone qui défile) et republiés
+    // dans un nouveau tableau ; lu par Stage. null hors verre.
+    property var blurRegions: null
+    property Region fallbackBlur: Region { x: 0; y: 0; width: 1; height: 1 }
+    function syncBlur() {
+        if (!mac) {
+            blurRegions = null;
+            return;
+        }
+        const out = [fallbackBlur];
+        const list = root.page === "main" ? macCol.tiles() : [subTile];
+        for (let i = 0; i < list.length; i++) {
+            if (root.page === "main")
+                list[i].clipTo = mainFlick;
+            list[i].syncBlur();
+            out.push(list[i].blur);
+        }
+        blurRegions = out;
+    }
+    Timer { id: blurLater; interval: 0; onTriggered: root.syncBlur() }
+    function queueBlur() { blurLater.restart(); }
+    Timer {
+        id: follow
+        property int n: 0
+        interval: 32
+        repeat: true
+        onTriggered: {
+            root.syncBlur();
+            if (++n > 22)
+                stop();
+        }
+    }
+    function followOpen() {
+        follow.n = 0;
+        follow.restart();
+    }
+    onMacChanged: syncBlur()
+    onPageChanged: followOpen()
+    onHeightChanged: queueBlur()
+    onWidthChanged: queueBlur()
+    Component.onCompleted: syncBlur()
     Timer {
         id: closeReset
         interval: 400
@@ -76,8 +126,9 @@ Item {
     Flickable {
         id: mainFlick
         anchors.fill: parent
-        anchors.margins: 16
-        contentHeight: mainCol.implicitHeight
+        anchors.margins: root.pad
+        contentHeight: root.mac ? macCol.implicitHeight : mainCol.implicitHeight
+        onContentYChanged: root.queueBlur()
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         interactive: contentHeight > height
@@ -87,9 +138,19 @@ Item {
         transform: Translate { x: root.page === "main" ? 0 : -Motion.dx(24); Behavior on x { NumberAnimation { duration: Motion.dur(Motion.base) } } }
         Behavior on opacity { NumberAnimation { duration: Motion.dur(Motion.base) } }
 
+        CcMac {
+            id: macCol
+            width: mainFlick.width
+            visible: root.mac
+            open: root.open
+            onGo: p => root.go(p)
+            onImplicitHeightChanged: root.queueBlur()
+        }
+
         ColumnLayout {
             id: mainCol
             width: mainFlick.width
+            visible: !root.mac
             spacing: Tokens.sectionGap
 
             // ---- en-tête : identité + actions de session ----
@@ -326,10 +387,12 @@ Item {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    anchors.leftMargin: 6
+                    anchors.leftMargin: Tokens.glassBlur ? 12 : 6
                     anchors.rightMargin: 6
-                    spacing: 2
+                    spacing: Tokens.glassBlur ? 6 : 2
 
+                    // thèmes verre : sections titrées façon Centre de contrôle macOS
+                    Txt { visible: Tokens.glassBlur; role: "label"; strong: true; text: "Son"; Layout.topMargin: 2 }
                     CcLevel {
                         Layout.fillWidth: true
                         icon: "volume_up"
@@ -359,6 +422,7 @@ Item {
                         onIconClicked: Audio.toggleMic()
                         onExpand: root.go("call")
                     }
+                    Txt { visible: Tokens.glassBlur; role: "label"; strong: true; text: "Écran"; Layout.topMargin: 6 }
                     CcLevel {
                         Layout.fillWidth: true
                         icon: "brightness_6"
@@ -421,9 +485,20 @@ Item {
     // --------------------------------------------------------------------
     // sous-pages
     // --------------------------------------------------------------------
+    // thèmes verre : la sous-page est posée dans un module de verre
+    GlanceTile {
+        id: subTile
+        anchors.fill: parent
+        anchors.margins: root.pad
+        clipTo: root
+        visible: root.mac && opacity > 0
+        opacity: root.page !== "main" ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Motion.dur(Motion.base) } }
+    }
+
     Flickable {
         anchors.fill: parent
-        anchors.margins: 16
+        anchors.margins: root.mac ? root.pad + 12 : 16
         contentHeight: sub.implicitHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds

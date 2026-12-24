@@ -32,7 +32,7 @@ BarItem {
         color: Cam.on ? Theme.success : (root.hovered || root.active ? Theme.text : Theme.textSub)
     }
     Text {
-        visible: Cam.on
+        visible: Cam.on && !Tokens.glassBlur
         anchors.verticalCenter: parent.verticalCenter
         text: Cam.labelOf(Cam.preset)
         font.family: Theme.monoFont

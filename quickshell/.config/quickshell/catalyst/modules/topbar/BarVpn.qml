@@ -37,6 +37,7 @@ BarItem {
         color: root.activeV ? Theme.success : (root.hovered || root.active ? Theme.text : Theme.textSub)
     }
     Text {
+        visible: !Tokens.glassBlur
         anchors.verticalCenter: parent.verticalCenter
         text: root.shown
         elide: Text.ElideRight

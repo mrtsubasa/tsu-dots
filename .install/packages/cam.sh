@@ -12,6 +12,8 @@ CAM_PACKAGES=(
     "python-numpy"
     "python-opencv"
     "python-onnxruntime-cpu" # background removal / anime filter models
+    "qt6-multimedia"         # live preview of the virtual camera (CamLive)
+    "qt6-multimedia-ffmpeg"
 )
 
 CAM_AUR_PACKAGES=(

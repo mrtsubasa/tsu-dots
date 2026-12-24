@@ -901,7 +901,7 @@ WMO = {
 def weather():
     now = time.time()
     cached = read_json(WEATHER_CACHE, {})
-    if cached.get("ts") and now - float(cached["ts"]) < 900 and cached.get("city"):
+    if cached.get("ts") and now - float(cached["ts"]) < 900 and cached.get("city") and "hours" in cached:
         cached["ok"] = True
         return cached
     loc_raw = run_capture(
@@ -924,8 +924,9 @@ def weather():
         "https://api.open-meteo.com/v1/forecast"
         f"?latitude={lat}&longitude={lon}"
         "&current=temperature_2m,weather_code,apparent_temperature,cloud_cover"
-        "&daily=temperature_2m_max,temperature_2m_min"
-        "&timezone=auto&forecast_days=1"
+        "&hourly=temperature_2m,weather_code,is_day"
+        "&daily=temperature_2m_max,temperature_2m_min,weather_code"
+        "&timezone=auto&forecast_days=6"
     )
     raw = run_capture(["curl", "-sS", "--max-time", "8", url], timeout=10)
     try:
@@ -959,6 +960,37 @@ def weather():
         "desc": desc,
         "glyph": glyph,
     }
+    # prévisions : 6 prochaines heures (dès l'heure en cours) + 5 jours suivants
+    hourly = data.get("hourly") or {}
+    times = hourly.get("time") or []
+    start = (cur.get("time") or "")[:13]
+    hours = []
+    for i, t in enumerate(times):
+        if t[:13] < start:
+            continue
+        hc = int((hourly.get("weather_code") or [0])[i] or 0)
+        hd, hg = WMO.get(hc, ("variable", "󰖕"))
+        hours.append({
+            "h": t[11:13],
+            "temp": round(float((hourly.get("temperature_2m") or [0])[i] or 0)),
+            "glyph": hg,
+            "day": bool((hourly.get("is_day") or [1])[i]),
+        })
+        if len(hours) >= 6:
+            break
+    days = []
+    dtimes = daily.get("time") or []
+    for i, t in enumerate(dtimes[1:6], start=1):
+        dc = int((daily.get("weather_code") or [0] * 6)[i] or 0)
+        days.append({
+            "date": t,
+            "glyph": WMO.get(dc, ("variable", "󰖕"))[1],
+            "high": round(float(highs[i] or 0)),
+            "low": round(float(lows[i] or 0)),
+        })
+    outp["hours"] = hours
+    outp["days"] = days
+    outp["isDay"] = bool(hours[0]["day"]) if hours else True
     write_json(WEATHER_CACHE, outp)
     return outp
 
