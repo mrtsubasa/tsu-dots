@@ -32,6 +32,7 @@ Singleton {
     property real lockBrightness: 0.78
     property real lockContrast: 0.95
     property string lockFont: "Space Grotesk"
+    property string lockStyle: "macos"     // hyprlock.d/<style>.conf
 
     // ---------------- inactivité ----------------
     property bool idleEnabled: true
@@ -85,6 +86,7 @@ Singleton {
             lockBrightness: lockBrightness,
             lockContrast: lockContrast,
             lockFont: lockFont,
+            lockStyle: lockStyle,
             idleEnabled: idleEnabled,
             idleDimEnabled: idleDimEnabled,
             idleDpmsEnabled: idleDpmsEnabled,
@@ -164,6 +166,7 @@ Singleton {
             lockBrightness = c.lockBrightness !== undefined ? Number(c.lockBrightness) : lockBrightness;
             lockContrast = c.lockContrast !== undefined ? Number(c.lockContrast) : lockContrast;
             lockFont = c.lockFont || lockFont;
+            lockStyle = c.lockStyle || lockStyle;
             idleEnabled = c.idleEnabled !== false;
             idleDimEnabled = c.idleDimEnabled !== false;
             idleDpmsEnabled = c.idleDpmsEnabled !== false;

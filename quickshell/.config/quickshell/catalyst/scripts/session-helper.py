@@ -38,6 +38,7 @@ DEFAULTS = {
     "lockBrightness": 0.78,
     "lockContrast": 0.95,
     "lockFont": "Space Grotesk",
+    "lockStyle": "macos",
     # inactivité
     "idleEnabled": True,
     "idleDimEnabled": True,
@@ -325,7 +326,18 @@ def patch_hyprlock(cfg):
         shutil.copyfile(path, backup)
     with open(path, "w", encoding="utf-8") as fh:
         fh.writelines(lines)
-    return True, "hyprlock.conf mis à jour."
+
+    # disposition : hyprlock.d/current.conf pointe vers le style choisi
+    style = re.sub(r"[^a-z0-9_-]", "", (cfg.get("lockStyle") or "macos").lower())
+    styles = os.path.join(os.path.dirname(path), "hyprlock.d")
+    if os.path.isfile(os.path.join(styles, style + ".conf")):
+        link = os.path.join(styles, "current.conf")
+        tmp = link + ".tmp"
+        if os.path.lexists(tmp):
+            os.remove(tmp)
+        os.symlink(style + ".conf", tmp)
+        os.replace(tmp, link)
+    return True, "hyprlock.conf mis à jour (style %s)." % style
 
 
 def write_swaylock(cfg):

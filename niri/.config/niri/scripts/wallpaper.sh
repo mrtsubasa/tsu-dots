@@ -131,7 +131,8 @@ apply_palette() {
     local src="$1"
     local for_matugen="${2:-$1}"
     matugen image "$for_matugen" -t scheme-content --prefer saturation >/dev/null 2>&1 9>&- || true
-    printf '$bg = "%s"\n' "$for_matugen" >"$CACHE/hyprlock-bg.conf"
+    # sans guillemets : hyprlock les garderait dans le chemin (fond introuvable)
+    printf '$bg = %s\n' "$for_matugen" >"$CACHE/hyprlock-bg.conf"
     local face=""
     if [ -f "/var/lib/AccountsService/icons/${USER}" ]; then
         face="/var/lib/AccountsService/icons/${USER}"

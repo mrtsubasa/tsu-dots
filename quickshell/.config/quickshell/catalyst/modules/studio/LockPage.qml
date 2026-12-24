@@ -21,6 +21,25 @@ ColumnLayout {
 
         SettingRow {
             Layout.fillWidth: true
+            visible: SessionUI.locker === "hyprlock"
+            icon: "dashboard"
+            title: "Style"
+            subtitle: ({ macos: "Heure centrée en haut, avatar et champ pilule en bas",
+                         catalyst: "Interface à gauche, l'artwork visible à droite",
+                         minimal: "L'heure et le champ, rien d'autre" })[SessionUI.lockStyle] || ""
+            Segmented {
+                compact: true
+                model: [{ id: "macos", label: "macOS" }, { id: "catalyst", label: "Catalyst" }, { id: "minimal", label: "Minimal" }]
+                current: SessionUI.lockStyle
+                onSelected: id => {
+                    SessionUI.setProp("lockStyle", id);
+                    SessionUI.applyLock();
+                }
+            }
+        }
+
+        SettingRow {
+            Layout.fillWidth: true
             icon: "lock"
             title: "Verrouilleur"
             subtitle: SessionUI.locker + " · " + root.compLocker()
