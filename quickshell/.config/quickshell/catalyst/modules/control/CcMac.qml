@@ -59,7 +59,7 @@ ColumnLayout {
                     width: 11
                     height: 11
                     radius: 6
-                    color: Net.online ? Theme.success : Theme.textFaint
+                    color: Profile.presenceColor
                     border.width: 2
                     border.color: Theme.s1
                 }

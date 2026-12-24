@@ -13,6 +13,51 @@ ColumnLayout {
     id: root
     spacing: 16
 
+    // pastille d'option (stats, badges, disponibilité)
+    component OptChip: Rectangle {
+        id: oc
+        property string label: ""
+        property string icon: ""
+        property bool on: false
+        property color dot: "transparent"
+        signal clicked()
+        implicitWidth: ocRow.implicitWidth + 24
+        implicitHeight: 32
+        radius: 16
+        color: on ? Qt.alpha(Profile.accent, 0.18) : Qt.alpha(Theme.text, 0.06)
+        border.width: 1
+        border.color: on ? Qt.alpha(Profile.accent, 0.6) : "transparent"
+        Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+        Row {
+            id: ocRow
+            anchors.centerIn: parent
+            spacing: 6
+            Rectangle {
+                visible: oc.dot.a > 0
+                anchors.verticalCenter: parent.verticalCenter
+                width: 9; height: 9; radius: 4.5
+                color: oc.dot
+            }
+            Icon {
+                visible: oc.icon.length > 0
+                anchors.verticalCenter: parent.verticalCenter
+                name: oc.icon
+                size: 15
+                fill: oc.on ? 1 : 0
+                color: oc.on ? Profile.accent : Theme.textSub
+            }
+            Txt { anchors.verticalCenter: parent.verticalCenter; role: "label"; font.pixelSize: 12; text: oc.label; color: oc.on ? Theme.text : Theme.textSub }
+        }
+        StateLayer { anchors.fill: parent; radius: oc.radius; onClicked: oc.clicked() }
+    }
+    component ChipFlow: Flow {
+        Layout.fillWidth: true
+        Layout.leftMargin: 16
+        Layout.rightMargin: 16
+        Layout.bottomMargin: 12
+        spacing: 6
+    }
+
     // ---- aperçu ----
     Item {
         Layout.fillWidth: true
@@ -23,12 +68,20 @@ ColumnLayout {
             width: Math.min(parent.width, 440)
         }
     }
-    Txt {
-        Layout.fillWidth: true
-        horizontalAlignment: Text.AlignHCenter
-        role: "caption"
-        color: Theme.textFaint
-        text: "Aperçu de ta carte — elle s'ouvre en cliquant sur ton avatar dans le centre de contrôle."
+    RowLayout {
+        Layout.alignment: Qt.AlignHCenter
+        spacing: 10
+        Txt {
+            role: "caption"
+            color: Theme.textFaint
+            text: "Elle s'ouvre en cliquant sur ton avatar dans le centre de contrôle."
+        }
+        Button {
+            variant: "secondary"
+            icon: "ios_share"
+            text: "Exporter en PNG"
+            onClicked: Profile.exportCard(card)
+        }
     }
 
     // ================= identité =================
@@ -146,6 +199,200 @@ ColumnLayout {
                 width: 220
                 placeholder: Identity.userStatus || "ex. Développeur"
                 onAccepted: t => { Identity.studio("status:" + t.trim()); text = ""; }
+            }
+        }
+        SettingRow {
+            Layout.fillWidth: true
+            icon: "mood"
+            title: "Humeur"
+            subtitle: Profile.emoji.length ? "Affichée devant ton statut" : "Un émoji devant ton statut"
+            Field {
+                width: 90
+                placeholder: Profile.emoji.length ? Profile.emoji : "émoji"
+                onAccepted: t => { Profile.set("emoji", t.trim().slice(0, 8)); text = ""; }
+            }
+            IconButton {
+                icon: "close"; size: 30; iconSize: 16
+                tooltip: "Retirer"
+                disabled: Profile.emoji.length === 0
+                onClicked: Profile.set("emoji", "")
+            }
+        }
+        ChipFlow {
+            Repeater {
+                model: ["💻", "🎮", "🎧", "☕", "🔥", "✨", "😴", "🚀", "🌙", "🍜", "🛠️", "📚"]
+                OptChip {
+                    required property string modelData
+                    label: modelData
+                    on: Profile.emoji === modelData
+                    onClicked: Profile.set("emoji", on ? "" : modelData)
+                }
+            }
+        }
+        SettingRow {
+            Layout.fillWidth: true
+            icon: "radio_button_checked"
+            title: "Disponibilité"
+            subtitle: "Pastille sur ton avatar : carte et centre de contrôle"
+        }
+        ChipFlow {
+            Repeater {
+                model: Profile.presences
+                OptChip {
+                    required property var modelData
+                    label: modelData.label
+                    dot: modelData.id === "auto" ? Theme.textFaint
+                        : ({ online: Theme.success, busy: Theme.error, away: Theme.warning, dnd: Theme.error })[modelData.id]
+                    on: Profile.presence === modelData.id
+                    onClicked: Profile.set("presence", modelData.id)
+                }
+            }
+        }
+    }
+
+    // ================= apparence de la carte =================
+    SectionHeader { Layout.fillWidth: true; text: "Apparence de la carte" }
+
+    Group {
+        Layout.fillWidth: true
+
+        SettingRow {
+            Layout.fillWidth: true
+            icon: "palette"
+            title: "Couleur du profil"
+            subtitle: Profile.color.length ? Profile.color : "Celle du thème actif"
+        }
+        Flow {
+            Layout.fillWidth: true
+            Layout.leftMargin: 16
+            Layout.rightMargin: 16
+            Layout.bottomMargin: 12
+            spacing: 6
+            Repeater {
+                model: Profile.colorList
+                Item {
+                    id: sw
+                    required property string modelData
+                    width: 34
+                    height: 34
+                    Swatch {
+                        anchors.fill: parent
+                        size: 34
+                        color: sw.modelData.length ? sw.modelData : Theme.accent
+                        selected: Profile.color === sw.modelData
+                        onClicked: Profile.set("color", sw.modelData)
+                    }
+                    Icon {
+                        visible: sw.modelData.length === 0
+                        anchors.centerIn: parent
+                        name: "format_color_reset"
+                        size: 14
+                        color: Theme.onAccent
+                    }
+                }
+            }
+        }
+        SettingRow {
+            Layout.fillWidth: true
+            icon: "trip_origin"
+            title: "Anneau de l'avatar"
+            Segmented {
+                compact: true
+                model: Profile.rings
+                current: Profile.ring
+                onSelected: id => Profile.set("ring", id)
+            }
+        }
+        SettingRow {
+            Layout.fillWidth: true
+            icon: "texture"
+            title: "Motif de bannière"
+            subtitle: Profile.hasBanner ? "Utilisé si l'image est retirée" : "Bannière générée aux couleurs du profil"
+            Segmented {
+                compact: true
+                model: Profile.patterns
+                current: Profile.pattern
+                onSelected: id => Profile.set("pattern", id)
+            }
+        }
+        SettingRow {
+            Layout.fillWidth: true
+            icon: "density_medium"
+            title: "Lignes de balayage"
+            subtitle: "Effet écran sur la bannière"
+            Toggle {
+                checked: Profile.scanlines
+                onToggled: v => Profile.set("scanlines", v)
+            }
+        }
+        SettingRow {
+            Layout.fillWidth: true
+            visible: Profile.hasBanner
+            icon: "blur_on"
+            title: "Flou de l'image"
+            Slider {
+                width: 220
+                implicitHeight: 30
+                icon: "blur_on"
+                value: Profile.bannerBlur
+                valueText: Profile.bannerBlur > 0 ? Math.round(Profile.bannerBlur * 100) + "%" : "aucun"
+                step: 0.05
+                wheelAdjusts: false
+                onMoved: v => Profile.set("bannerBlur", Math.round(v * 20) / 20)
+            }
+        }
+    }
+
+    // ================= contenu de la carte =================
+    SectionHeader { Layout.fillWidth: true; text: "Contenu de la carte" }
+
+    Group {
+        Layout.fillWidth: true
+
+        SettingRow {
+            Layout.fillWidth: true
+            icon: "military_tech"
+            title: "Badges"
+            subtitle: Profile.badges.length + " / 5 — à côté de ton nom"
+        }
+        ChipFlow {
+            Repeater {
+                model: Profile.badgeList
+                OptChip {
+                    required property var modelData
+                    label: modelData.label
+                    icon: modelData.icon
+                    on: Profile.badges.indexOf(modelData.id) >= 0
+                    onClicked: Profile.toggleIn("badges", modelData.id, 5)
+                }
+            }
+        }
+        SettingRow {
+            Layout.fillWidth: true
+            icon: "insights"
+            title: "Stats du rice"
+            subtitle: Profile.stats.length + " / 4 — dans l'ordre où tu les choisis"
+        }
+        ChipFlow {
+            Repeater {
+                model: Profile.statList
+                OptChip {
+                    required property var modelData
+                    readonly property int pos: Profile.stats.indexOf(modelData.id)
+                    label: (pos >= 0 ? (pos + 1) + ". " : "") + modelData.label
+                    on: pos >= 0
+                    onClicked: Profile.toggleIn("stats", modelData.id, 4)
+                }
+            }
+        }
+        SettingRow {
+            Layout.fillWidth: true
+            icon: "music_note"
+            title: "En écoute"
+            subtitle: "La musique en cours apparaît sur ta carte"
+            Toggle {
+                checked: Profile.nowPlaying
+                onToggled: v => Profile.set("nowPlaying", v)
             }
         }
     }
